@@ -1543,7 +1543,7 @@ wheels = [
 
 [[package]]
 name = "heimdall-core"
-version = "0.1.0"
+version = "0.2.1"
 source = { editable = "packages/core" }
 dependencies = [
     { name = "accelerate" },
@@ -1579,7 +1579,7 @@ requires-dist = [
 
 [[package]]
 name = "heimdall-data"
-version = "0.1.0"
+version = "0.2.1"
 source = { editable = "packages/data" }
 dependencies = [
     { name = "av" },
@@ -1615,7 +1615,7 @@ requires-dist = [
 
 [[package]]
 name = "heimdall-lm"
-version = "0.1.0"
+version = "0.2.1"
 source = { editable = "packages/lm" }
 dependencies = [
     { name = "accelerate" },
@@ -1657,7 +1657,7 @@ requires-dist = [
 
 [[package]]
 name = "heimdall-serve"
-version = "0.1.0"
+version = "0.2.1"
 source = { editable = "packages/serve" }
 dependencies = [
     { name = "av" },
@@ -1690,7 +1690,7 @@ provides-extras = ["diarize"]
 
 [[package]]
 name = "heimdall-studio"
-version = "0.1.0"
+version = "0.2.1"
 source = { editable = "packages/studio" }
 dependencies = [
     { name = "anthropic" },

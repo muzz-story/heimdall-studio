@@ -34,7 +34,7 @@ const CARDS: readonly StudioCard[] = [
 			'언어 모델을 파인튜닝하거나 처음부터 학습해서 차이를 직접 봐요.',
 			'Fine-tune a language model or train one from scratch, and see the difference yourself.',
 		),
-		badge: [t('만드는 중', 'In progress'), 'neutral'],
+		badge: [t('쓸 수 있어요', 'Ready'), 'success'],
 		steps: LM_STEPS,
 	},
 ];

@@ -1,5 +1,6 @@
 """스튜디오 API 테스트 (FastAPI TestClient)."""
 
+from importlib.metadata import version
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -300,7 +301,7 @@ def test_env_reports_disk_and_versions() -> None:
 	"""환경 점검은 GPU 가 없어도 디스크 · 버전을 돌려줘요."""
 	env = client.get('/api/env').json()
 	assert env['disk_free_gb'] > 0
-	assert env['packages']['heimdall-studio'] == '0.1.0'
+	assert env['packages']['heimdall-studio'] == version('heimdall-studio')
 	assert isinstance(env['wsl'], bool) and env['preset_vram_gb']['balanced'] > 0
 
 

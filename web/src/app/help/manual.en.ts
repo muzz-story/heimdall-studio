@@ -13,7 +13,7 @@ export const MANUALS_EN: Readonly<Record<ManualKey, Manual>> = {
 	},
 	lm: {
 		title: 'LM Studio',
-		summary: 'A studio to fine-tune a language model or train one from scratch and see the difference. It is being built.',
+		summary: 'A studio to fine-tune a language model or train one from scratch and see the difference.',
 		steps: [
 			'The menu on the left shows the 8 steps (environment → data recipe → model → dataset → parameters → train → chat · compare → export).',
 			'New here? "Quick start" needs only a preset and data. For details, edit the same draft in 3 Model → 4 Dataset → 5 Parameters.',

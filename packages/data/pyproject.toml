@@ -1,6 +1,6 @@
 [project]
 name = "heimdall-data"
-version = "0.1.0"
+version = "0.2.1"
 description = "Heimdall 데이터 파이프라인: 녹음 · 공개 데이터 가져오기 · 자르기 · AI 초안 · 데이터셋/평가셋 버전 CLI"
 requires-python = ">=3.11"
 license = { text = "MIT" }

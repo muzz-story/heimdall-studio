@@ -1,6 +1,6 @@
-# Heimdall STT
+# Heimdall Studio
 
-음성 인식(STT) 모델을 **직접 파인튜닝해 보면서 배우는** GUI 툴이에요. 데이터 모으기부터 전사 검수 · 학습 · 채점 · 변환 · 서빙까지, 모델 하나를 만드는 전 과정을 웹 화면에서 단계별로 따라 해요. Whisper 를 바탕으로 해서 약 100개 언어로 학습할 수 있고, 화면 · 설명은 한국어와 영어로 볼 수 있어요 ([언어](#언어)).
+음성 인식(STT) 모델과 언어 모델(LM)을 **직접 학습 · 파인튜닝해 보면서 배우는** GUI 스튜디오예요. **STT Studio** 는 데이터 모으기부터 전사 검수 · 학습 · 채점 · 변환 · 서빙까지, 모델 하나를 만드는 전 과정을 웹 화면에서 단계별로 따라 해요. Whisper 를 바탕으로 해서 약 100개 언어로 학습할 수 있어요. **LM Studio** 는 작은 GPT 를 처음부터 학습(from scratch)하거나 공개 모델을 다듬어, 데이터 레시피부터 학습 · 채팅 비교 · 내보내기 · 서빙까지 같은 방식으로 따라 해요. 화면 · 설명은 한국어와 영어로 볼 수 있어요 ([언어](#언어)).
 
 [English](#english) · [MIT 라이선스](LICENSE) · [기여하기](CONTRIBUTING.md)
 
@@ -10,7 +10,7 @@
 
 Whisper 같은 공개 모델은 바로 쓸 수 있지만, 내 목소리 · 내 분야 용어 · 회의 녹음에 맞게 고치려면 파인튜닝이 필요해요. 그런데 파인튜닝 방법은 노트북 코드 조각과 블로그 글로 흩어져 있어서, 처음 해 보면 "데이터를 어떻게 모으고 나누지?", "점수가 정말 좋아진 걸까?", "만든 모델은 어떻게 쓰지?" 에서 막히기 쉬워요.
 
-Heimdall STT 는 그 과정을 처음부터 끝까지 직접 해 보며 배울 수 있게 만든 작업대예요. 개인용 받아쓰기 앱이 아니라, **STT 모델을 만드는 법을 익히는 도구**예요.
+Heimdall Studio 는 그 과정을 처음부터 끝까지 직접 해 보며 배울 수 있게 만든 작업대예요. 개인용 받아쓰기 앱이 아니라, **모델(STT · LM)을 만드는 법을 익히는 도구**예요.
 
 - **단계별로 따라 하기**: 10단계 화면이 순서대로 안내하고, 화면마다 "사용 설명" 과 기술 노트가 무엇을 왜 하는지 풀어 줘요.
 - **실수하기 쉬운 곳은 도구가 지켜 주기**: 화자 단위 평가셋 분리, test 를 열 때마다 기록, 신뢰구간, 시드 반복처럼 결과를 믿을 수 있게 하는 방법이 기본으로 들어 있어요.
@@ -21,7 +21,7 @@ Heimdall STT 는 그 과정을 처음부터 끝까지 직접 해 보며 배울 �
 
 ## 무엇을 하나요
 
-웹 스튜디오의 10단계를 따라가요.
+STT Studio 는 10단계를 따라가요.
 
 | 단계 | 하는 일 |
 |---|---|
@@ -38,8 +38,6 @@ Heimdall STT 는 그 과정을 처음부터 끝까지 직접 해 보며 배울 �
 
 그 밖에: 작업 큐 · GPU / CPU 워커, 실험 기록(설정 · 데이터 · 점수 · 만든 사람), 계정 · 역할 · 감사 기록, 선택 기능으로 화면 도우미(Claude · OpenAI · Gemini).
 
-**LM Studio** (상단바 STT | LM): 언어 모델을 같은 방식으로 다뤄요. 작은 GPT 를 처음부터 학습(from scratch, RoPE · GQA · MoE 같은 기법을 켜고 끔), 공개 모델(Qwen3 · Qwen VL)을 LoRA · QLoRA 로 다듬기(SFT · DPO · SimPO · ORPO · GRPO · ReST-EM · SPIN · 자기 보상), 문서로 학습 데이터 레시피 만들기, 채팅 · 블라인드 비교, 공개 모델 비교, GGUF 내보내기 · OpenAI 호환 API 서빙까지 해요.
-
 ### 화면
 
 | | |
@@ -52,6 +50,23 @@ Heimdall STT 는 그 과정을 처음부터 끝까지 직접 해 보며 배울 �
 | **설정** — 학습 언어(약 100개) · 도우미 · 외부 서비스 키 | |
 
 화면 언어는 상단바의 **KO | EN** 토글로 바꿔요. 영어 화면 스크린샷은 [English](#english) 쪽에 있어요. 스크린샷의 음성 · 전사는 공개 데이터 [Zeroth Korean](https://huggingface.co/datasets/kresnik/zeroth_korean) (CC BY 4.0) 이에요.
+
+### LM Studio
+
+상단바의 **STT | LM** 으로 바꿔요. 8단계(환경 점검 → 데이터 레시피 → 모델 → 데이터셋 → 파라미터 → 학습 → 채팅 · 비교 → 내보내기)를 따라가요.
+
+- 작은 GPT 를 처음부터 학습(from scratch): RoPE · GQA · SwiGLU · MoE 같은 논문 기법을 켜고 끄며 비교해요
+- 공개 모델(Qwen3 · Qwen VL)을 LoRA · QLoRA · 전체 학습으로 다듬기: SFT · DPO · SimPO · ORPO · GRPO · ReST-EM · SPIN · 자기 보상
+- 가진 문서로 학습 데이터 레시피 만들기: 이 PC 의 오픈 모델이 질문 · 답 초안을 쓰고, 사람이 검수한 것만 데이터셋이 돼요
+- 채팅 · 블라인드 비교 투표, 공개 모델 비교(구조 · 라이선스 · 이 PC 에서 되는지)
+- 어댑터 · 병합 모델 · GGUF 내보내기, OpenAI 호환 API 로 띄우기 · 허깅페이스 올리기
+
+| | |
+|---|---|
+| ![스튜디오 고르기](docs/images/ko/lm-select.png) | ![2단계 데이터 레시피](docs/images/ko/lm-recipe.png) |
+| **스튜디오 고르기** — STT · LM 두 스튜디오가 계정 · GPU · 작업 큐를 같이 써요 | **2 데이터 레시피** — 문서 → 질문 · 답 초안 → 검수한 것만 데이터셋 |
+| ![3단계 모델](docs/images/ko/lm-model.png) | ![기법 라이브러리](docs/images/ko/lm-library.png) |
+| **3 모델** — QLoRA · LoRA · 전체 · 처음부터 학습 중 고르고, 이 PC 에서 되는 베이스를 판정 | **기법 라이브러리** — 논문 기법 카드(RoPE · GQA · MLA · MoE · Muon …)와 켜는 설정 자리 |
 
 ## 구조
 
@@ -75,7 +90,7 @@ docker/                      서빙 CPU 이미지 · 클라우드 학습 GPU 이
 ## 빠른 시작
 
 ```bash
-git clone https://github.com/muzz-story/heimdall-stt.git && cd heimdall-stt
+git clone https://github.com/muzz-story/heimdall-studio.git && cd heimdall-studio
 make setup                    # 패키지 · 개발 도구 설치 (uv)
 createdb heimdall             # 앱 DB (HEIMDALL_DB, 기본 dbname=heimdall)
 createdb heimdall_test        # 테스트 DB (HEIMDALL_TEST_DB)
@@ -135,15 +150,16 @@ heimdall-serve ~/stt-studio-data/models                                       # 
 - [pyannote speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) (화자 분리, 선택): CC-BY-4.0, 허깅페이스에서 이용 조건에 동의해야 받아져요
 - [amCharts 5](https://www.amcharts.com/) (웹 그래프): 무료 라이선스로 쓰며, 그래프의 amCharts 로고를 지우지 않아야 해요
 - psycopg: LGPL-3.0 · PyAV(FFmpeg 포함): BSD / LGPL — 설치할 때 받아 쓰는 라이브러리예요
+- LM Studio 가 받는 공개 모델(Qwen3 · Qwen VL 등)과 도구(llama.cpp: MIT · vLLM: Apache-2.0): 각자의 라이선스예요. 모델 비교 · 3단계 화면에 모델마다 라이선스 · 상업 사용 여부가 보여요
 - 학습 데이터(예: AI Hub · Zeroth)와 그 데이터로 학습한 모델은 각 데이터의 약관을 따라요
 
 ---
 
 <a id="english"></a>
 
-# Heimdall STT (English)
+# Heimdall Studio (English)
 
-A GUI tool for **learning speech recognition (STT) by fine-tuning a model yourself**. From collecting data to transcript review, training, scoring, conversion and serving, you follow the whole process of building one model, step by step, in a web studio. Built on Whisper, it can train in about 100 languages; the UI and help come in Korean and English (see [Languages](#languages)).
+A GUI studio for **learning speech recognition (STT) and language models (LM) by training and fine-tuning them yourself**. In **STT Studio**, from collecting data to transcript review, training, scoring, conversion and serving, you follow the whole process of building one model, step by step, in a web studio. Built on Whisper, it can train in about 100 languages. **LM Studio** works the same way for language models: train a small GPT from scratch or fine-tune an open model, from a data recipe through training, chat comparison, export and serving. The UI and help come in Korean and English (see [Languages](#languages)).
 
 ![Step 4, transcript review: listen to a clip, fix the text and confirm it](docs/images/en/4-review.png)
 
@@ -151,7 +167,7 @@ A GUI tool for **learning speech recognition (STT) by fine-tuning a model yourse
 
 Open models such as Whisper work out of the box, but fitting one to your voice, your domain terms or your meeting recordings takes fine-tuning. Fine-tuning know-how, though, is scattered across notebook snippets and blog posts, and first-timers tend to get stuck on questions like "how do I collect and split the data?", "did the score really improve?" and "how do I use the model I made?".
 
-Heimdall STT is a workbench for learning that process by doing it yourself, end to end. It is not a personal dictation app; it is **a tool for learning how STT models are made**.
+Heimdall Studio is a workbench for learning that process by doing it yourself, end to end. It is not a personal dictation app; it is **a tool for learning how models (STT and LM) are made**.
 
 - **Follow along step by step**: a 10-step UI guides you in order, and each screen has help and tech notes explaining what happens and why.
 - **Guard rails where mistakes are easy**: speaker-level eval splits, a log entry every time the test split is opened, confidence intervals and multiple seeds are built in, so you can trust the results.
@@ -162,7 +178,7 @@ It started as a personal research project. No training data or trained model wei
 
 ## What it does
 
-The web studio walks through 10 steps:
+STT Studio walks through 10 steps:
 
 1. **Environment check** — GPU, driver and disk; suggests a training method (full or LoRA) that fits this machine.
 2. **Import data** — your recordings, a server folder, or Hugging Face datasets, tracked in a source ledger.
@@ -177,8 +193,6 @@ The web studio walks through 10 steps:
 
 Also: a job queue with GPU / CPU workers, experiment records (config, data, scores, author), accounts with roles and an audit log, and an optional in-app assistant (Claude, OpenAI, Gemini).
 
-**LM Studio** (STT | LM in the top bar) does the same for language models: train a small GPT from scratch (switchable RoPE, GQA, MoE and more), fine-tune open models (Qwen3, Qwen VL) with LoRA or QLoRA (SFT, DPO, SimPO, ORPO, GRPO, ReST-EM, SPIN, self-rewarding), build training data from documents, chat and blind comparison, open model comparison, GGUF export and an OpenAI-compatible API.
-
 ### Screenshots
 
 | | |
@@ -191,6 +205,23 @@ Also: a job queue with GPU / CPU workers, experiment records (config, data, scor
 | **Settings** — training language (about 100), assistant, service keys | |
 
 Switch the display language with the **KO | EN** toggle in the top bar; the Korean screenshots are in the Korean section above. The audio and transcripts in the screenshots come from the public [Zeroth Korean](https://huggingface.co/datasets/kresnik/zeroth_korean) dataset (CC BY 4.0).
+
+### LM Studio
+
+Switch with **STT | LM** in the top bar. It walks through 8 steps: environment, data recipe, model, dataset, parameters, train, chat & compare, export.
+
+- Train a small GPT from scratch, switching paper techniques such as RoPE, GQA, SwiGLU and MoE on and off to compare
+- Fine-tune open models (Qwen3, Qwen VL) with LoRA, QLoRA or full training: SFT, DPO, SimPO, ORPO, GRPO, ReST-EM, SPIN, self-rewarding
+- Build training data from your own documents: an open model on this PC drafts questions and answers, and only what a person approves becomes the dataset
+- Chat, blind comparison votes, and open model comparison (structure, license, whether it fits this PC)
+- Export adapters, merged models or GGUF, serve an OpenAI-compatible API, upload to Hugging Face
+
+| | |
+|---|---|
+| ![Studio picker](docs/images/en/lm-select.png) | ![Step 2, data recipe](docs/images/en/lm-recipe.png) |
+| **Studio picker** — STT and LM studios share accounts, the GPU and the job queue | **2 Data recipe** — documents to Q&A drafts; only reviewed pairs become a dataset |
+| ![Step 3, model](docs/images/en/lm-model.png) | ![Technique library](docs/images/en/lm-library.png) |
+| **3 Model** — QLoRA, LoRA, full or from scratch, with bases judged against this PC | **Technique library** — paper technique cards (RoPE, GQA, MLA, MoE, Muon …) and the config switch for each |
 
 ## Layout
 
@@ -214,7 +245,7 @@ docker/                      CPU serving image, GPU image for cloud training
 ## Quick start
 
 ```bash
-git clone https://github.com/muzz-story/heimdall-stt.git && cd heimdall-stt
+git clone https://github.com/muzz-story/heimdall-studio.git && cd heimdall-studio
 make setup                    # install packages and dev tools (uv)
 createdb heimdall             # app DB (HEIMDALL_DB, default dbname=heimdall)
 createdb heimdall_test        # test DB (HEIMDALL_TEST_DB)
@@ -276,4 +307,5 @@ The code is [MIT](LICENSE). Things it works with keep their own licenses:
 - [pyannote speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) (diarization, optional): CC-BY-4.0, gated on Hugging Face (accept the terms first)
 - [amCharts 5](https://www.amcharts.com/) (web charts): used under its free license, which requires keeping the amCharts logo on charts
 - psycopg: LGPL-3.0; PyAV (bundles FFmpeg): BSD / LGPL — libraries installed as dependencies
+- Open models LM Studio downloads (Qwen3, Qwen VL and others) and tools (llama.cpp: MIT, vLLM: Apache-2.0): each under its own license; the model compare and step 3 screens show each model's license and commercial use
 - Training data (for example AI Hub, Zeroth) and models trained on it follow the terms of that data
