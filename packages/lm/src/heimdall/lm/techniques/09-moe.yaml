@@ -1,0 +1,12 @@
+name: MoE FFN
+group: moe
+paper: Dai et al. · DeepSeekMoE · 2024
+url: https://arxiv.org/abs/2401.06066
+switch: model.moe
+title: {ko: 전문가 여럿 중 몇 개만 사용, en: Use only a few of many experts}
+idea:
+  ko: 피드포워드를 작은 전문가 여럿으로 나누고, 라우터가 토큰마다 top-k 개만 골라요. 파라미터는 늘어도 토큰마다 계산은 dense 와 같아요. 공유 전문가는 모든 토큰이 지나가며 공통 지식을 맡아요.
+  en: Splits the feed-forward into many small experts and a router picks the top-k per token. Parameters grow but per-token compute stays like dense. Shared experts see every token and hold common knowledge.
+metric: {ko: 같은 계산량에서 검증 손실 · 전문가 사용률, en: Validation loss at equal compute · expert usage}
+cautions:
+  - {ko: 전문가가 많을수록 파라미터 · 메모리가 늘어요. 학습 화면 MoE 탭에서 토큰이 어느 전문가로 가는지 봐요., en: More experts mean more parameters and memory. See which expert each token goes to on the MoE tab of the training screen.}

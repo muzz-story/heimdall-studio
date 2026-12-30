@@ -63,7 +63,7 @@ export function SplitCard(props: SplitCardProps): ReactElement
 	};
 	return (
 		<Card title={t('나누기', 'Split')}>
-			<ChipGroup label={t('평가셋 비율', 'Eval set ratio')}>
+			<ChipGroup label={t('평가셋 비율', 'Eval set ratio')} showLabel>
 				{RATIOS.map((value) => (
 					<ToggleChip
 						key={value}

@@ -5,24 +5,28 @@
 요구해요. 토큰이 없을 때 개발 서버가 다른 PC 의 요청을 넘겨주면(X-Forwarded-For) 거절해요.
 """
 
+import asyncio
 import json
 import logging
 import os
 import platform
 import shutil
 import subprocess
+import threading
 import time
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from importlib import metadata
 from pathlib import Path
 from typing import Annotated, Final
 
+import httpx2
 import psutil
 import psycopg
 from fastapi import FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from huggingface_hub.errors import HfHubHTTPError
 from psycopg.rows import DictRow
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
@@ -45,8 +49,17 @@ from heimdall.studio.jobs import (
 	enqueue,
 	forget,
 	model_languages,
+	move,
 	retry,
 )
+from heimdall.studio.lm_bench import router as lm_bench_router
+from heimdall.studio.lm_chat import router as lm_chat_router
+from heimdall.studio.lm_cloud import router as lm_cloud_router
+from heimdall.studio.lm_recipe import router as lm_recipe_router
+from heimdall.studio.lm_routes import router as lm_router
+from heimdall.studio.lm_serve import outside as lm_outside_router
+from heimdall.studio.lm_serve import router as lm_serve_router
+from heimdall.studio.lm_store import router as lm_store_router
 from heimdall.studio.oauth import CALLBACK_PATH
 from heimdall.studio.oauth import router as oauth_router
 from heimdall.studio.publish import router as publish_router
@@ -96,6 +109,14 @@ app = FastAPI(
 	openapi_url=None,
 )
 app.include_router(data_router)
+app.include_router(lm_router)
+app.include_router(lm_chat_router)
+app.include_router(lm_store_router)
+app.include_router(lm_serve_router)
+app.include_router(lm_outside_router)
+app.include_router(lm_bench_router)
+app.include_router(lm_cloud_router)
+app.include_router(lm_recipe_router)
 app.include_router(settings_router)
 app.include_router(serving_router)
 app.include_router(cloud_router)
@@ -119,7 +140,8 @@ class JobRequest(BaseModel):
 
 	Attributes:
 		kind: 작업 종류 (import · import_hf · draft · evalset · dataset · bench · train ·
-			evaluate · merge · convert · cloud_pack · cloud_result · publish_pack).
+			evaluate · merge · convert · cloud_pack · cloud_result · publish_pack ·
+			lm_pretrain · lm_sft).
 		input: 종류마다 다른 입력.
 	"""
 
@@ -155,6 +177,20 @@ for error_type, status_code in [
 ]:
 	app.add_exception_handler(error_type, _error(status_code))
 
+
+def _unreachable(_request: Request, error: Exception) -> Response:
+	"""바깥 서비스(Hugging Face 등)에 닿지 못했을 때예요. 잠시 뒤 다시 하면 될 수 있어요."""
+	message = t(
+		f'바깥 서비스에 닿지 못했어요 (인터넷 · Hugging Face 상태를 봐 주세요): {error}',
+		f'Could not reach an outside service (check the internet or Hugging Face): {error}',
+	)
+	return JSONResponse({'error': message}, status_code=503)
+
+
+# 오프라인 · 시간 초과 · Hugging Face 5xx 가 500 으로 나가지 않게 해요
+for error_type in (ConnectionError, TimeoutError, HfHubHTTPError, httpx2.TransportError):
+	app.add_exception_handler(error_type, _unreachable)
+
 FIELD_RULES: Final = {
 	'name': (
 		'아이디는 영어 소문자 · 숫자 · . _ - 로 2~32자예요 (예: minsu)',
@@ -165,7 +201,7 @@ FIELD_RULES: Final = {
 """입력 모양이 틀렸을 때(422) 칸 이름 → 화면에 보일 규칙."""
 
 
-def _invalid(_request: Request, error: Exception) -> Response:
+def _invalid(request: Request, error: Exception) -> Response:
 	"""입력 모양이 틀렸을 때(422) 무엇이 틀렸는지 한 줄로 알려줘요.
 
 	FastAPI 기본 답과 달리 넣은 값(비밀번호 등)은 돌려주지 않아요.
@@ -178,7 +214,8 @@ def _invalid(_request: Request, error: Exception) -> Response:
 		)
 	field = str(problems[0]['loc'][-1])
 	problem = problems[0]['msg']
-	rule = FIELD_RULES.get(field)
+	# 아이디 · 비밀번호 규칙은 계정 화면에서만 맞아요 (내보내기 이름 등의 name 칸과 달라요)
+	rule = FIELD_RULES.get(field) if request.url.path.startswith('/api/auth') else None
 	message = (
 		t(*rule)
 		if rule
@@ -190,6 +227,16 @@ def _invalid(_request: Request, error: Exception) -> Response:
 app.add_exception_handler(RequestValidationError, _invalid)
 
 
+def _web_cache(path: str, response: Response) -> Response:
+	"""화면 파일 캐시예요: 해시가 붙은 assets 는 오래, index.html 은 늘 새로 확인해요.
+
+	헤더가 없으면 브라우저가 알아서 오래 들고 있어서, 다시 빌드해도 예전 화면이 보여요.
+	"""
+	cache = 'public, max-age=31536000, immutable' if path.startswith('/assets/') else 'no-cache'
+	response.headers.setdefault('Cache-Control', cache)
+	return response
+
+
 @app.middleware('http')
 async def check_token(
 	request: Request, call_next: Callable[[Request], Awaitable[Response]]
@@ -199,7 +246,7 @@ async def check_token(
 	`<audio>` · EventSource 도 같은 세션 쿠키를 보내요.
 	"""
 	if not request.url.path.startswith('/api'):
-		return _secured(await call_next(request))
+		return _web_cache(request.url.path, _secured(await call_next(request)))
 	# 화면 언어 쿠키를 따라 이 요청의 메시지 언어를 정해요 (로그인 확인 메시지부터)
 	LANG.set(request.cookies.get('heimdall_lang', 'ko'))
 	started = time.monotonic()
@@ -291,8 +338,14 @@ def _gpus() -> list[dict]:
 	return _nvidia() or _apple_gpu()
 
 
+SMI_S: Final = 2.0
+"""nvidia-smi 답을 기억하는 시간(초). 한 번에 40ms 넘게 걸리고 화면 여럿이 몇 초마다 불러요."""
+
+_smi_seen: dict[str, tuple[float, list[list[str]]]] = {}
+
+
 def _smi(fields: str) -> list[list[str]]:
-	"""nvidia-smi 로 GPU 마다 필드 값을 읽어요. NVIDIA GPU 가 없으면 빈 목록이에요.
+	"""nvidia-smi 로 GPU 마다 필드 값을 읽어요 (SMI_S 동안 기억). NVIDIA GPU 가 없으면 빈 목록.
 
 	Args:
 		fields: --query-gpu 필드 (쉼표로 이어요).
@@ -300,6 +353,15 @@ def _smi(fields: str) -> list[list[str]]:
 	Returns:
 		GPU 마다 값 목록 (단위 없이, 못 재면 "[N/A]").
 	"""
+	at, rows = _smi_seen.get(fields, (0.0, []))
+	if time.monotonic() - at > SMI_S:
+		rows = _smi_now(fields)
+		_smi_seen[fields] = (time.monotonic(), rows)
+	return rows
+
+
+def _smi_now(fields: str) -> list[list[str]]:
+	"""nvidia-smi 를 지금 실행해요."""
 	try:
 		out = subprocess.run(
 			['nvidia-smi', f'--query-gpu={fields}', '--format=csv,noheader,nounits'],
@@ -460,6 +522,37 @@ def cancel_job(job_id: int) -> dict:
 	return {'job': job_id, 'canceled': cancel(job_id)}
 
 
+class MoveRequest(BaseModel):
+	"""대기 순서 바꾸기. up 이면 한 칸 앞으로, 아니면 한 칸 뒤로."""
+
+	up: bool
+
+
+@app.post('/api/jobs/{job_id}/move')
+def move_job(job_id: int, body: MoveRequest) -> dict:
+	"""대기 중인 작업을 같은 자원 줄에서 한 칸 옮겨요."""
+	return {'job': job_id, 'moved': move(job_id, body.up)}
+
+
+@app.get('/api/queue')
+def queue() -> dict:
+	"""두 스튜디오의 작업 큐예요: 도는 것 · 대기 순서대로 · 최근 하루 동안 끝난 것 (50개까지)."""
+	with connect() as conn:
+		working = conn.execute(
+			"SELECT * FROM job WHERE status IN ('running', 'queued')"
+			" ORDER BY status = 'queued', COALESCE(queue_order, id), id"
+		).fetchall()
+		finished = conn.execute(
+			"SELECT * FROM job WHERE status IN ('done', 'failed', 'canceled')"
+			" AND finished > now() - interval '1 day' ORDER BY finished DESC LIMIT 50"
+		).fetchall()
+	return {
+		'running': [job for job in working if job['status'] == 'running'],
+		'queued': [job for job in working if job['status'] == 'queued'],
+		'finished': finished,
+	}
+
+
 @app.post('/api/jobs/{job_id}/retry')
 def retry_job(job_id: int) -> dict:
 	"""실패 · 중지된 작업을 같은 입력으로 새로 줄 세워요 (이미 한 부분은 건너뛰어요)."""
@@ -492,26 +585,85 @@ def job_metrics(job_id: int) -> list[dict]:
 		return [row for row in rows if row is not None]
 
 
-def _events(job_id: int) -> Iterator[str]:
-	"""작업 상태가 바뀔 때마다 SSE 이벤트를 내고, 작업이 끝나면 멈춰요.
+class JobChanges:
+	"""DB 알림(heimdall_job 채널)을 듣는 스레드 하나가 작업마다 바뀐 횟수를 세고 SSE 를 깨워요.
+
+	보는 화면이 많아도 DB 연결은 이 하나예요. 알림을 놓쳐도 (연결이 끊기는 등) 기다림은
+	FALLBACK_S 마다 풀려서 DB 를 다시 읽어요. 기다리는 쪽은 스레드를 잡지 않아요 (async).
+	"""
+
+	FALLBACK_S: Final = 5.0
+	TICK_S: Final = 0.25
+
+	def __init__(self) -> None:
+		"""아직 듣지 않아요. 처음 기다릴 때 스레드를 띄워요."""
+		self.start = threading.Lock()
+		self.counts: dict[int, int] = {}
+		self.thread: threading.Thread | None = None
+
+	def seen(self, job_id: int) -> int:
+		"""이 작업이 지금까지 바뀐 횟수예요 (DB 를 읽기 전에 불러요)."""
+		with self.start:
+			if self.thread is None:
+				self.thread = threading.Thread(target=self._listen, daemon=True, name='job-changes')
+				self.thread.start()
+		return self.counts.get(job_id, 0)
+
+	async def wait(self, job_id: int, seen: int, request: Request) -> bool:
+		"""이 작업이 seen 뒤로 바뀌거나 FALLBACK_S 가 지날 때까지 기다려요.
+
+		Returns:
+			화면이 연결을 끊었으면 True (그만 보내요).
+		"""
+		# shortcut: 메모리 숫자를 TICK_S 마다 봐요 (DB 아님), 화면이 수천 개면 asyncio.Event 로
+		deadline = time.monotonic() + self.FALLBACK_S
+		while time.monotonic() < deadline and self.counts.get(job_id, 0) == seen:
+			if await request.is_disconnected():
+				return True
+			await asyncio.sleep(self.TICK_S)
+		return False
+
+	def _listen(self) -> None:
+		"""LISTEN 연결을 열어 두고 알림마다 세요. 끊기면 잠깐 쉬고 다시 열어요."""
+		while True:
+			try:
+				with connect() as conn:
+					conn.autocommit = True
+					conn.execute('LISTEN heimdall_job')
+					for notice in conn.notifies():
+						key = int(notice.payload)
+						self.counts[key] = self.counts.get(key, 0) + 1
+			except (psycopg.Error, ValueError):
+				logging.getLogger(__name__).warning('작업 알림이 끊겨서 다시 열어요', exc_info=True)
+			time.sleep(self.FALLBACK_S)
+
+
+_changes = JobChanges()
+
+
+async def _events(job_id: int, request: Request) -> AsyncIterator[str]:
+	"""작업 상태가 바뀔 때마다 SSE 이벤트를 내고, 작업이 끝나거나 화면이 닫히면 멈춰요.
+
+	DB 알림으로 깨어나고, 기다리는 동안 API 스레드를 잡지 않아요 (닫힌 탭이 스레드를 붙들면
+	API 전체가 멈춰요).
 
 	Args:
 		job_id: 작업 id.
+		request: 연결이 끊겼는지 보는 요청.
 
 	Yields:
 		`data: {...}` 이벤트.
 	"""
-	# shortcut: 1초마다 DB 를 다시 읽어요. 보는 화면이 많아지면 LISTEN/NOTIFY 로 바꿔요
 	last = None
 	while True:
-		job = _job(job_id)
+		seen = _changes.seen(job_id)
+		job = await run_in_threadpool(_job, job_id)
 		state = {key: job[key] for key in ('status', 'progress', 'result', 'error')}
 		if state != last:
 			yield f'data: {json.dumps(state, ensure_ascii=False, default=str)}\n\n'
 			last = state
-		if job['status'] in ENDED:
+		if job['status'] in ENDED or await _changes.wait(job_id, seen, request):
 			return
-		time.sleep(1)
 
 
 @app.get('/api/jobs/{job_id}/clips')
@@ -528,11 +680,13 @@ def job_clips(job_id: int) -> list[dict]:
 
 
 @app.get('/api/jobs/{job_id}/events')
-def job_events(job_id: int) -> StreamingResponse:
+def job_events(job_id: int, request: Request) -> StreamingResponse:
 	"""작업 진행 상황을 SSE 로 보내요. 화면을 닫아도 작업은 계속 돌아요."""
 	_job(job_id)
 	return StreamingResponse(
-		_events(job_id), media_type='text/event-stream', headers={'Cache-Control': 'no-cache'}
+		_events(job_id, request),
+		media_type='text/event-stream',
+		headers={'Cache-Control': 'no-cache'},
 	)
 
 

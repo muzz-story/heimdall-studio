@@ -1,4 +1,4 @@
-import { lazy, type ReactElement, Suspense, useState } from 'react';
+import { lazy, type LazyExoticComponent, type ReactElement, Suspense, useState } from 'react';
 
 import { AssistantPanel } from '@/domains/assistant';
 
@@ -10,6 +10,7 @@ import {
 	LoginPage,
 	logout,
 	needsLogin,
+	QueuePage,
 	SettingsPage,
 	useAuth,
 	useEnv,
@@ -20,15 +21,62 @@ import { t } from '@/shared/i18n';
 import { ReviewPage } from '@/domains/transcription';
 
 import { manualFor } from './help/manual';
+import { LauncherPage } from './LauncherPage';
 import { AppLayout } from './layout/AppLayout';
 import { HelpPanel } from './layout/HelpPanel';
-import { type Route, useRoute } from './routes';
+import { type Route, studioOf, useRoute } from './routes';
 
 // 학습 화면은 차트 라이브러리(amCharts)가 커서 그 화면을 열 때 불러와요
 const TrainPage = lazy(() => import('@/domains/training').then((module) => ({ default: module.TrainPage })));
 const NewExperimentPage = lazy(() =>
 	import('@/domains/training').then((module) => ({ default: module.NewExperimentPage })));
 const CloudPage = lazy(() => import('@/domains/training').then((module) => ({ default: module.CloudPage })));
+// LM Studio 도 학습 화면에 그래프가 있어서, 도메인을 통째로 열 때 불러요
+const LmHomePage = lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmHomePage })));
+const LmTrainPage = lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmTrainPage })));
+const LmPlaygroundPage = lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmPlaygroundPage })));
+const LmComparePage = lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmComparePage })));
+const LmExportPage = lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmExportPage })));
+const LM_PAGES: Record<string, LazyExoticComponent<() => ReactElement>> = {
+	play: LmPlaygroundPage,
+	env: lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmEnvPage }))),
+	recipe: lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmRecipePage }))),
+	model: lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmModelPage }))),
+	dataset: lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmDatasetPage }))),
+	params: lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmParamsPage }))),
+	quick: lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmQuickPage }))),
+	runs: lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmRunsPage }))),
+	library: lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmLibraryPage }))),
+	bench: lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmBenchPage }))),
+	models: lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmModelsPage }))),
+};
+
+const LmCloudPage = lazy(() => import('@/domains/lm').then((module) => ({ default: module.LmCloudPage })));
+
+/** 주소 뒤쪽(extra)을 읽는 LM 화면이에요. */
+const LM_ROUTES: Record<string, (extra: string) => ReactElement> = {
+	train: (extra) => <LmTrainPage experimentId={Number(extra) || null} />,
+	cloud: (extra) => <LmCloudPage experimentId={Number(extra) || null} />,
+	chat: (extra) => <LmComparePage tab={extra === 'arena' ? 'arena' : 'compare'} />,
+	export: (extra) => <LmExportPage tab={extra === 'serve' ? 'serve' : 'file'} />,
+};
+
+/**
+ * LM Studio 화면이에요. #/lm/train/<실험 id> 는 6단계 학습 (cloud/<실험 id> 는 클라우드로 보내기),
+ * #/lm/<model · dataset · params> 는
+ * 3 · 4 · 5단계, chat 은 7단계 (chat/arena 는 블라인드 투표), export 는 8단계 (export/serve 는 API),
+ * env 는 1단계, play · quick · runs · models · library · bench 는 바로가기, 나머지는 첫 화면이에요.
+ */
+function lmPage(arg: string | undefined, extra: string): ReactElement
+{
+	const route = arg ? LM_ROUTES[arg] : undefined;
+	if (route)
+	{
+		return route(extra);
+	}
+	const Page = (arg && LM_PAGES[arg]) || LmHomePage;
+	return <Page />;
+}
 
 /**
  * 7단계 화면이에요. #/train/new/<부모 실험 id 또는 베이스 모델> 은 새 실험,
@@ -98,6 +146,8 @@ export function App(): ReactElement
 	const id = Number(arg) || null;
 	const panels = useSidePanels(route, arg);
 	const pages: Record<Route, ReactElement> = {
+		home: <LauncherPage />,
+		lm: lmPage(arg, extra),
 		env: <EnvPage env={env} />,
 		import: <ImportPage />,
 		preprocess: <PreprocessPage />,
@@ -111,6 +161,7 @@ export function App(): ReactElement
 		experiments: <ExperimentsPage />,
 		settings: <SettingsPage />,
 		logs: <AuditPage />,
+		queue: <QueuePage />,
 	};
 	if (needsLogin(auth, locked))
 	{
@@ -124,6 +175,8 @@ export function App(): ReactElement
 		<AppLayout
 			env={env}
 			route={route}
+			arg={arg}
+			studio={studioOf(route)}
 			assistant={panels.assistant}
 			onToggleAssistant={panels.toggleAssistant}
 			help={panels.help}

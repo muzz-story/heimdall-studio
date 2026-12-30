@@ -8,6 +8,7 @@ heimdall-core = { workspace = true }
 heimdall-data = { workspace = true }
 heimdall-studio = { workspace = true }
 heimdall-serve = { workspace = true }
+heimdall-lm = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -16,6 +17,7 @@ dev = [
 	"heimdall-data",
 	"heimdall-studio",
 	"heimdall-serve[diarize]",
+	"heimdall-lm",
 	"httpx>=0.27",  # FastAPI TestClient
 	"ruff>=0.8",
 	"complexipy>=5.1",
@@ -76,7 +78,7 @@ known-first-party = ["heimdall"]
 
 # ── complexipy: 인지복잡도 ≤ 15 ──────────────────────
 [tool.complexipy]
-paths = ["packages/core/src", "packages/data/src", "packages/studio/src", "packages/serve/src"]
+paths = ["packages/core/src", "packages/data/src", "packages/studio/src", "packages/serve/src", "packages/lm/src"]
 max-complexity-allowed = 15
 
 # ── pyright: 타입 검사 ───────────────────────────────

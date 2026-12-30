@@ -4,6 +4,7 @@ import type { ChatReply, Message, Plan, PlanState } from './types';
 
 /** 작업 종류의 화면 이름이에요. 모르는 종류는 그대로 보여줘요. */
 const KIND_LABELS: Record<string, string> = {
+	import: t('녹음 가져오기', 'Import recordings'),
 	import_hf: t('공개 데이터 가져오기', 'Import public data'),
 	draft: t('AI 초안', 'AI drafts'),
 	evalset: t('평가셋 만들기', 'Create eval set'),
@@ -15,6 +16,11 @@ const KIND_LABELS: Record<string, string> = {
 	convert: t('CT2 변환', 'Convert to CT2'),
 	cloud_pack: t('클라우드 패키지', 'Cloud package'),
 	publish_pack: t('공개 패키지', 'Public package'),
+	cloud_result: t('클라우드 결과 가져오기', 'Import cloud result'),
+	lm_pretrain: t('처음부터 학습 (from scratch)', 'Pretrain from scratch'),
+	lm_sft: t('SFT 다듬기', 'SFT fine-tune'),
+	lm_cloud_pack: t('LM 클라우드 패키지', 'LM cloud package'),
+	lm_serve_gpu: t('LM GPU 서빙', 'LM GPU serving'),
 };
 
 export function kindLabel(kind: string): string

@@ -1,9 +1,6 @@
 import './LineChart.css';
 
-import { Bullet, Circle, type Color, color, Legend, Root, Tooltip } from '@amcharts/amcharts5';
-import koKR from '@amcharts/amcharts5/locales/ko_KR';
-import AnimatedTheme from '@amcharts/amcharts5/themes/Animated';
-import ResponsiveTheme from '@amcharts/amcharts5/themes/ResponsiveMax';
+import { Bullet, Circle, Legend, type Root, Tooltip } from '@amcharts/amcharts5';
 import {
 	type AxisRenderer,
 	AxisRendererX,
@@ -15,8 +12,8 @@ import {
 } from '@amcharts/amcharts5/xy';
 import { type ReactElement, useEffect, useRef } from 'react';
 
-import { lang, t } from '../i18n';
-import { cssVar } from '../lib/cssVar';
+import { t } from '../i18n';
+import { makeRoot, tokenColor } from './root';
 
 export interface ChartPoint
 {
@@ -43,11 +40,6 @@ interface Chart
 	root: Root;
 	xAxis: Axis;
 	lines: LineSeries[];
-}
-
-function tokenColor(name: string): Color
-{
-	return color(cssVar(name));
 }
 
 type Axis = ValueAxis<AxisRenderer>;
@@ -92,16 +84,7 @@ function addLine(root: Root, chart: XYChart, axes: [Axis, Axis], spec: LineSpec)
 
 function buildChart(element: HTMLDivElement, specs: readonly LineSpec[]): Chart
 {
-	const root = Root.new(element, { fontFamily: cssVar('--font-sans'), fontSize: 12 });
-	root.setThemes([AnimatedTheme.new(root), ResponsiveTheme.new(root)]);
-	if (lang === 'ko')
-	{
-		root.locale = koKR;
-	}
-	root.interfaceColors.setAll({
-		grid: tokenColor('--color-border'),
-		text: tokenColor('--color-text-tertiary'),
-	});
+	const root = makeRoot(element);
 	const chart = root.container.children.push(XYChart.new(root, {
 		panX: false,
 		panY: false,

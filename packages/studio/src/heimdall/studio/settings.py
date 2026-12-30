@@ -45,7 +45,7 @@ class Key:
 
 	Attributes:
 		label: 화면에 보일 이름 (한국어, 영어).
-		url: 키를 만드는 곳.
+		url: 키를 만드는 곳 (직접 정하는 키면 빈 글).
 		used: 이 키를 쓰는 곳 (한국어, 영어).
 		check: 값이 맞는지 확인하는 함수 (네트워크). 확인 줄들을 돌려줘요.
 	"""
@@ -155,6 +155,16 @@ KEYS: Final = {
 		label=('Gemini API 키', 'Gemini API key'),
 		url='https://aistudio.google.com/apikey',
 		used=('도우미 (선택) · Google Gemini', 'assistant (optional) · Google Gemini'),
+	),
+	'HEIMDALL_LM_SERVE_KEY': Key(
+		label=('LM 서빙 키', 'LM serving key'),
+		url='',
+		used=(
+			'바깥 주소 /lm/v1 · 띄운 LM API 의 Bearer 키 (짐작 못 할 긴 값, '
+			'예: openssl rand -hex 32)',
+			'Bearer key for /lm/v1 and the served LM API (a long unguessable value, '
+			'e.g. openssl rand -hex 32)',
+		),
 	),
 }
 """화면에서 넣을 수 있는 키. 새 서비스 키가 필요하면 여기에 한 줄 더해요."""

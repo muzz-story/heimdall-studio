@@ -1,0 +1,33 @@
+.queue-page
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-section);
+}
+
+.queue-page__workers
+{
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: var(--space-section);
+}
+
+.queue-page__count
+{
+	margin: 0;
+	font-size: 15px;
+}
+
+.queue-page__count b
+{
+	font-size: 20px;
+}
+
+.queue-page__state,
+.queue-page__actions
+{
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}

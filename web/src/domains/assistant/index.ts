@@ -2,3 +2,4 @@
 
 export { AssistantPanel } from './ui/AssistantPanel';
 export { AssistantSettings } from './ui/AssistantSettings';
+export { kindLabel } from './model/chat';

@@ -21,3 +21,4 @@ models/
 
 # 웹 화면 (web/)
 node_modules/
+*.tsbuildinfo

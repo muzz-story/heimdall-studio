@@ -45,6 +45,8 @@
 
 - 주의(주황)는 test 잠금 · 중지 버튼 · 낮은 신뢰도 밑줄에도 써요. 중지 버튼 테두리는 `--color-warning-border` (`#E8B48C`) 예요.
 - 그래프에서 원본 모델은 `#B8C4DC`, 내 모델은 `--color-primary` 예요. 학습 그래프는 손실 = `--color-primary` 선, dev CER = `--color-warning` 점이에요.
+- MoE 전문가 색은 `--color-expert-1` ~ `--color-expert-8` (`#2457D6` `#C2410C` `#0F766E` `#5B3FB8` `#A16207` `#BE185D` `#0E7490` `#4A4F5C`) 이에요. 토큰 칩은 색 10% 바탕 + 아래 3px 선이고, 색만으로 구분하지 않게 `E3` 처럼 번호를 같이 적어요. 사용률 칸은 `--color-primary` 를 사용률만큼 섞어요 (`color-mix`).
+- 차트 묶음 색은 `--color-series-1` ~ `--color-series-8` (전문가 색과 같은 8색) 이에요. 만든 곳처럼 이름 있는 묶음을 칠하고, 9번째부터 다시 1이에요. 색만으로 구분하지 않게 범례 · 이름을 같이 보여요.
 
 ### 기술 노트
 
@@ -128,13 +130,14 @@
 | `Badge` (상태색 tone) | 상태 · 추천 표시 |
 | `ProgressBar` | 검수 진행 · 학습 스텝 · VRAM |
 | `TechNote` · `TechNoteGrid` | 기술 노트 |
-| `ToggleChip` · `ChipGroup` | 필터 · 재생 속도 · 반복 |
+| `ToggleChip` · `ChipGroup` | 필터 · 재생 속도 · 반복. 값을 고르는 칩 묶음은 `showLabel` 로 이름을 위에 보여서 옆 입력 칸과 줄을 맞춰요 |
 | `Checkbox` · `Field` | 입력 (라벨 + 입력칸 + 도움말) |
 | `PageHeader` | 화면 맨 위 (단계 · 제목 · 한 문장 · 오른쪽 요약). 단계가 아닌 화면은 단계 자리에 이름("연구 노트") |
 | `DataTable` | 표 (모델 후보 · 실험 기록 · 배포 형식). 숫자 칸은 `data-table__num` (Mono · 오른쪽), 좁으면 표만 옆으로 스크롤 |
 | `Alert` (error · info) | 오류 · 알림 한 줄 |
 | `Kbd` · `CodeBlock` | 단축키 · 규칙서 원문 |
 | `LineChart` (`shared/charts`, amCharts 5) | 선 · 점 그래프. 색 · 글꼴은 토큰에서 읽어요. 무료 라이선스라 amCharts 로고를 지우지 않아요 |
+| `BarChart` · `ScatterChart` (`shared/charts`) | 막대마다 색 토큰 · 묶음별 점 그래프(로그 축 · 날짜 축, 점마다 이름표). 색만으로 알리지 않게 범례 · 이름표를 같이 둬요 |
 
 설계상의 모양:
 
@@ -225,6 +228,24 @@
 	--color-dev-bg: #E6F4F1;
 	--color-dev: #0F766E;
 	--color-chart-baseline: #B8C4DC;
+	/* MoE 전문가 E1 ~ E8 (9번째부터 다시 E1 색). 색과 함께 E 번호를 늘 적어요 */
+	--color-expert-1: #2457D6;
+	--color-expert-2: #C2410C;
+	--color-expert-3: #0F766E;
+	--color-expert-4: #5B3FB8;
+	--color-expert-5: #A16207;
+	--color-expert-6: #BE185D;
+	--color-expert-7: #0E7490;
+	--color-expert-8: #4A4F5C;
+	/* 차트 묶음 색 1 ~ 8 (만든 곳처럼 이름이 있는 묶음, 9번째부터 다시 1). 범례 · 이름을 늘 같이 보여요 */
+	--color-series-1: var(--color-expert-1);
+	--color-series-2: var(--color-expert-2);
+	--color-series-3: var(--color-expert-3);
+	--color-series-4: var(--color-expert-4);
+	--color-series-5: var(--color-expert-5);
+	--color-series-6: var(--color-expert-6);
+	--color-series-7: var(--color-expert-7);
+	--color-series-8: var(--color-expert-8);
 
 	--color-note-bg: #F5F2FC;
 	--color-note-border: #DCD3F3;

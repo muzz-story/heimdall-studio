@@ -1,0 +1,487 @@
+.lm-steps
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-section);
+}
+
+.lm-steps__summary
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 16px;
+	padding: 10px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface-muted);
+	font-size: 13px;
+}
+
+.lm-steps__methods
+{
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 12px;
+}
+
+.lm-steps__method
+{
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-height: var(--touch-min);
+	padding: 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+	color: var(--color-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.lm-steps__method:hover:not(:disabled)
+{
+	background: var(--color-surface-hover);
+}
+
+.lm-steps__method--on
+{
+	border-color: var(--color-primary);
+	background: var(--color-primary-soft);
+}
+
+.lm-steps__method-name
+{
+	font-weight: 600;
+}
+
+.lm-steps__method-does
+{
+	color: var(--color-text-secondary);
+	font-size: 13px;
+}
+
+/* 칸들은 위(라벨)를 맞춰요. 도움말이 있는 칸과 없는 칸이 섞여도 입력칸 높이가 같아요 */
+.lm-steps__row
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 12px 20px;
+}
+
+/* 줄 안의 단추 · 체크박스는 라벨 자리(라벨 한 줄 + 간격)만큼 내려서 입력칸과 같은 높이에 놓아요 */
+.lm-steps__row > :is(.button, .checkbox)
+{
+	margin-top: 24px;
+}
+
+.lm-steps__row > .checkbox
+{
+	min-height: 40px;
+}
+
+.lm-steps__row:not(:has(.field, .chip-field)) > :is(.button, .checkbox)
+{
+	margin-top: 0;
+}
+
+.lm-steps__row > *
+{
+	min-width: 140px;
+}
+
+.lm-steps__estimates
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 32px;
+	margin: 0;
+}
+
+.lm-steps__estimates dt
+{
+	color: var(--color-text-secondary);
+	font-size: 13px;
+}
+
+.lm-steps__estimates dd
+{
+	margin: 2px 0 0;
+	font-size: 16px;
+}
+
+.lm-steps__start
+{
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.lm-steps__nav
+{
+	display: flex;
+	justify-content: space-between;
+}
+
+.lm-steps__bars
+{
+	display: flex;
+	align-items: stretch;
+	gap: 4px;
+	height: 140px;
+	margin: 0;
+}
+
+.lm-steps__bar
+{
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+}
+
+.lm-steps__bar-fill
+{
+	width: 100%;
+	min-height: 1px;
+	border-radius: 3px 3px 0 0;
+	background: var(--color-primary);
+}
+
+.lm-steps__bar-fill--over
+{
+	background: var(--color-warning);
+}
+
+.lm-steps__bar-count,
+.lm-steps__bar-label
+{
+	color: var(--color-text-tertiary);
+	font-size: 11px;
+}
+
+.lm-recipe__flow
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lm-recipe__node
+{
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 150px;
+	padding: 10px 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	background: var(--color-surface);
+	font-size: 13px;
+}
+
+.lm-recipe__node--human
+{
+	border-color: var(--color-warning-border);
+	background: var(--color-warning-bg);
+}
+
+.lm-recipe__drafts
+{
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lm-recipe__draft
+{
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+}
+
+.lm-recipe__draft p
+{
+	margin: 0;
+	white-space: pre-wrap;
+}
+
+.lm-recipe__draft-head
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.lm-recipe__chunk
+{
+	padding: 8px 10px;
+	border-radius: var(--radius-sm);
+	background: var(--color-surface-muted);
+	color: var(--color-text-secondary);
+	font-size: 13px;
+}
+
+.lm-recipe__lineage
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 13px;
+}
+
+.lm-recipe__lineage li
+{
+	padding: 4px 10px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	background: var(--color-surface-muted);
+}
+
+.lm-recipe__lineage .lm-recipe__arrow
+{
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--color-text-secondary);
+}
+
+/* 기법 라이브러리 */
+.lm-library__grid
+{
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 12px;
+	margin: 16px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lm-library__card
+{
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 100%;
+	height: 100%;
+	padding: 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+	color: var(--color-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.lm-library__card:hover
+{
+	background: var(--color-surface-hover);
+}
+
+.lm-library__card--on
+{
+	border-color: var(--color-primary);
+	background: var(--color-primary-faint);
+}
+
+.lm-library__tags
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+}
+
+.lm-library__detail
+{
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 16px;
+}
+
+.lm-library__detail h3,
+.lm-library__compare h4
+{
+	margin: 0 0 6px;
+	font-size: 13px;
+	color: var(--color-text-secondary);
+}
+
+.lm-library__detail p,
+.lm-library__detail ul
+{
+	margin: 0;
+}
+
+.lm-library__compare
+{
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 16px;
+	margin-bottom: 8px;
+}
+
+.lm-library__tried
+{
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lm-library__tried li
+{
+	display: flex;
+	gap: 8px;
+	padding: 4px 0;
+	border-bottom: 1px solid var(--color-divider);
+}
+
+.lm-library__tried li b
+{
+	margin-left: auto;
+}
+
+.lm-steps__preview
+{
+	display: block;
+	max-width: 256px;
+	max-height: 256px;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--color-border);
+}
+
+.lm-tokens
+{
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.lm-tokens__name
+{
+	margin: 0;
+}
+
+.lm-tokens__pieces
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.lm-tokens__piece
+{
+	padding: 2px 6px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	background: var(--color-surface);
+}
+
+.lm-corpus__report + .lm-corpus__report
+{
+	margin-top: 16px;
+	padding-top: 16px;
+	border-top: 1px solid var(--color-border);
+}
+
+.lm-corpus__report h4
+{
+	margin: 0 0 4px;
+}
+
+.lm-corpus__samples
+{
+	display: grid;
+	gap: 6px;
+	margin: 8px 0 0;
+	padding-left: 18px;
+	font-size: 13px;
+}
+
+.lm-corpus__dropped
+{
+	color: var(--color-text-tertiary);
+}
+
+.lm-pairs__question
+{
+	font-weight: 600;
+	white-space: pre-wrap;
+}
+
+.lm-pairs__answer
+{
+	white-space: pre-wrap;
+}
+
+.lm-env__summary
+{
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+	gap: 16px;
+}
+
+.lm-env__value
+{
+	margin: 0 0 4px;
+	font-size: 18px;
+	font-weight: 700;
+}
+
+.lm-env__checks
+{
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 14px;
+}
+
+.lm-env__checks li
+{
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+}
+
+.lm-grpo__problems li
+{
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 8px;
+}
+
+.lm-grpo__picture
+{
+	width: 72px;
+	height: auto;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+}

@@ -1,0 +1,12 @@
+name: 원소별 Gated Attention
+group: arch
+paper: Qiu et al. (Qwen) · 2025
+url: https://arxiv.org/abs/2505.06708
+switch: model.gated_attention=element
+title: {ko: 어텐션 출력에 원소마다 게이트, en: An element-wise gate on the attention output}
+idea:
+  ko: 헤드마다 값 하나 대신 어텐션 출력의 원소마다 0 ~ 1 게이트를 곱해요. 논문에서 SDPA 출력 뒤 원소별 시그모이드 게이트가 가장 좋았어요 (Qwen3-Next 가 써요).
+  en: Instead of one value per head, multiplies every element of the attention output by its own 0 – 1 gate. In the paper the element-wise sigmoid gate after SDPA did best (Qwen3-Next uses it).
+metric: {ko: 헤드마다 게이트 · 게이트 없음과 같은 step 에서 검증 손실, en: Validation loss at the same step against the head-wise gate and no gate}
+cautions:
+  - {ko: 파라미터가 층마다 d_model × d_model 늘어요 (헤드마다는 d_model × 헤드 수)., en: Adds d_model × d_model parameters per layer (head-wise adds d_model × heads).}

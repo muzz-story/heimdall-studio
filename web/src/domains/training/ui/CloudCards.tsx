@@ -211,6 +211,9 @@ function ResultRow({ job, experiment }: { job: Job; experiment: number }): React
 		<li className="cloud-page__job">
 			<span className="mono">#{job.id} result.tgz</span>
 			<JobStatusBadge status={job.status} />
+			{job.status === 'running' && job.progress && (
+				<ProgressBar value={job.progress.step} max={job.progress.of} label={t('결과 풀기', 'Unpacking the result')} />
+			)}
 			{job.status === 'done' && (
 				<span>
 					{importedSeeds(job)} {t('가져옴 · dev 채점을 줄 세웠어요', 'imported · dev scoring queued')} ·{' '}
@@ -225,12 +228,15 @@ function ResultRow({ job, experiment }: { job: Job; experiment: number }): React
 /** 클라우드에서 받은 result.tgz 를 넣어요. 시드마다 모델로 등록하고 이 PC 의 dev 로 다시 채점해요. */
 export function ResultCard({ experiment, results, cloud }: ResultCardProps): ReactElement
 {
+	const [sent, setSent] = useState<[number, number] | null>(null);
 	const pick = (files: FileList | null): void =>
 	{
 		const file = files?.[0];
 		if (file)
 		{
-			cloud.run(() => uploadResult(file));
+			// 다 올리면 가져오기 작업이 목록에 생기고, 실패하면 오류가 떠서 어느 쪽이든 막대를 거둬요
+			const report = (done: number, total: number): void => setSent([done, total]);
+			cloud.run(() => uploadResult(file, report).finally(() => setSent(null)));
 		}
 	};
 	return (
@@ -256,6 +262,13 @@ export function ResultCard({ experiment, results, cloud }: ResultCardProps): Rea
 					'Each seed is registered as a model and its CER is measured again on this PC\'s dev. Conversion happens in step 9.',
 				)}
 			</p>
+			{sent && (
+				<ProgressBar
+					value={sent[0]}
+					max={sent[1]}
+					label={t(`result.tgz 올리기 ${formatBytes(sent[0])} / ${formatBytes(sent[1])}`, `Uploading result.tgz ${formatBytes(sent[0])} / ${formatBytes(sent[1])}`)}
+				/>
+			)}
 			{results.length > 0 && (
 				<ul className="cloud-page__jobs" aria-label={t('가져온 결과', 'Imported results')}>
 					{results.map((job) => (

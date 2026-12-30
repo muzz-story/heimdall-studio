@@ -1,4 +1,8 @@
 .chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* 라벨을 보이는 묶음: Field 와 같은 라벨 · 간격이라 같은 줄의 입력칸과 위가 맞아요 */
+.chip-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.chip-field__label { font-size: 12px; font-weight: 600; color: var(--color-text-tertiary); white-space: nowrap; }
+.chip-field .chip-group { min-height: 40px; }
 .toggle-chip {
 	min-height: 32px;
 	padding: 0 12px;

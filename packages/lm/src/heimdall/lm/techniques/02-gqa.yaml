@@ -1,0 +1,13 @@
+name: GQA
+group: arch
+paper: Ainslie et al. · 2023
+url: https://arxiv.org/abs/2305.13245
+preset: modern
+switch: model.kv_heads
+title: {ko: K · V 헤드를 여러 쿼리가 나눠 써요, en: Query heads share K · V heads}
+idea:
+  ko: 쿼리 헤드는 그대로 두고 키 · 값 헤드만 줄여 여러 쿼리 헤드가 같이 써요. 글을 쓸 때 KV 캐시가 줄어 빨라지고, 품질은 거의 그대로예요.
+  en: Keeps every query head but shrinks the key · value heads so several query heads share one. The KV cache shrinks when generating, with almost the same quality.
+metric: {ko: 검증 손실 · 파라미터 수 · 생성 속도, en: Validation loss · parameter count · generation speed}
+cautions:
+  - {ko: 헤드 수가 K · V 헤드 수로 나누어떨어져야 해요., en: The head count must be a multiple of the K · V head count.}

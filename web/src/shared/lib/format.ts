@@ -16,7 +16,8 @@ export function formatClock(seconds: number): string
 	return `${String(minutes).padStart(2, '0')}:${rest}`;
 }
 
-function formatDuration(seconds: number): string
+/** 초를 "3분" · "1시간 52분" 처럼 써요. */
+export function formatDuration(seconds: number): string
 {
 	const minutes = Math.round(seconds / 60);
 	if (minutes < 60)

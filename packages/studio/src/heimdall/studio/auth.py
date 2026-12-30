@@ -67,6 +67,12 @@ NAME_FAIL_LIMIT: Final = 10
 FAIL_KEYS_MAX: Final = 10_000
 """틀린 기록을 들고 있을 주소 · 이름 수. 넘으면 지난 기록을 버려요 (메모리 지키기)."""
 
+SAFE_METHODS: Final = frozenset({'GET', 'HEAD', 'OPTIONS'})
+"""데이터를 바꾸지 않는 요청 방식."""
+
+OTHER_SITES: Final = frozenset({'cross-site', 'same-site'})
+"""브라우저가 Sec-Fetch-Site 로 알리는, 이 스튜디오가 아닌 페이지에서 온 요청."""
+
 LOCK_SECONDS: Final = 60
 """너무 많이 틀리면 잠그는 시간."""
 
@@ -74,6 +80,8 @@ Role = Literal['admin', 'member']
 """역할: 관리자는 사용자 · 키 · 도우미 설정까지, 사용자는 나머지 모든 단계."""
 
 _failures: dict[str, list[float]] = {}
+_trusted: set[str] = set()
+"""이 이름으로 로그인에 성공한 주소 ('name:<이름>|<주소>'). 이름 잠금에서 빼요."""
 _lock = threading.Lock()
 
 
@@ -291,6 +299,12 @@ def guard(request: Request) -> Response | None:
 	순서: 스크립트 토큰 · 로그인한 사용자면 통과 → 계정이 있으면 401 → 토큰만 정했으면 401 →
 	아무것도 없으면 이 PC 에서 온 요청만 (개발 서버를 바깥에 열면 그 프록시로 들어와요).
 	"""
+	if request.method not in SAFE_METHODS and request.headers.get('sec-fetch-site') in OTHER_SITES:
+		# 다른 사이트 · 같은 사이트의 다른 하위 도메인 페이지가 보낸 바꾸는 요청 (CSRF) 이에요
+		return JSONResponse(
+			{'error': t('다른 사이트에서 온 요청이에요', 'This request came from another site')},
+			status_code=403,
+		)
 	identify(request)
 	if request.url.path.startswith('/api/auth') or request.state.token or request.state.user:
 		return None
@@ -491,7 +505,9 @@ def post_login(body: Credentials, request: Request) -> Response:
 	"""이름 · 비밀번호로 로그인해요. 한 주소에서 1분에 5번 넘게 틀리면 잠시 막아요."""
 	note(name=body.name)
 	client, name = client_address(request), f'name:{body.name}'
-	if _locked(client) or _locked(name, NAME_FAIL_LIMIT):
+	# 이름 잠금은 처음 보는 주소만 막아요. 남이 틀려서 이 PC · 로그인했던 주소까지 막히지 않게요
+	known = is_local(request) or f'{name}|{client}' in _trusted
+	if _locked(client) or (not known and _locked(name, NAME_FAIL_LIMIT)):
 		return JSONResponse(
 			{
 				'error': t(
@@ -508,6 +524,10 @@ def post_login(body: Credentials, request: Request) -> Response:
 			{'error': t('아이디나 비밀번호가 맞지 않아요', 'Wrong user name or password')},
 			status_code=401,
 		)
+	with _lock:
+		if len(_trusted) > FAIL_KEYS_MAX:
+			_trusted.clear()
+		_trusted.add(f'{name}|{client}')
 	return _with_session(user, request)
 
 

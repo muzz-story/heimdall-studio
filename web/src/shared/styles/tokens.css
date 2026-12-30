@@ -35,6 +35,24 @@
 	--color-dev-bg: #E6F4F1;
 	--color-dev: #0F766E;
 	--color-chart-baseline: #B8C4DC;
+	/* MoE 전문가 E1 ~ E8 (9번째부터 다시 E1 색). 색과 함께 E 번호를 늘 적어요 */
+	--color-expert-1: #2457D6;
+	--color-expert-2: #C2410C;
+	--color-expert-3: #0F766E;
+	--color-expert-4: #5B3FB8;
+	--color-expert-5: #A16207;
+	--color-expert-6: #BE185D;
+	--color-expert-7: #0E7490;
+	--color-expert-8: #4A4F5C;
+	/* 차트 묶음 색 1 ~ 8 (만든 곳처럼 이름이 있는 묶음, 9번째부터 다시 1). 범례 · 이름을 늘 같이 보여요 */
+	--color-series-1: var(--color-expert-1);
+	--color-series-2: var(--color-expert-2);
+	--color-series-3: var(--color-expert-3);
+	--color-series-4: var(--color-expert-4);
+	--color-series-5: var(--color-expert-5);
+	--color-series-6: var(--color-expert-6);
+	--color-series-7: var(--color-expert-7);
+	--color-series-8: var(--color-expert-8);
 
 	--color-note-bg: #F5F2FC;
 	--color-note-border: #DCD3F3;

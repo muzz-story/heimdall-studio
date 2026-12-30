@@ -39,6 +39,37 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T>
 	return body as T;
 }
 
+/**
+ * 파일을 올리면서 보낸 만큼을 알려주고 JSON 답을 돌려줘요. 실패하면 ApiError 를 던져요.
+ * fetch 는 올리는 진행을 알려주지 않아서 XMLHttpRequest 로 보내요.
+ */
+export function upload<T>(
+	path: string,
+	body: FormData,
+	onProgress: (sent: number, total: number) => void,
+): Promise<T>
+{
+	return new Promise((resolve, reject) =>
+	{
+		const request = new XMLHttpRequest();
+		request.open('POST', `/api${path}`);
+		request.responseType = 'json';
+		request.upload.onprogress = (event) => onProgress(event.loaded, event.total);
+		request.onload = () =>
+		{
+			const answer: unknown = request.response;
+			if (request.status >= 200 && request.status < 300)
+			{
+				resolve(answer as T);
+				return;
+			}
+			reject(new ApiError(request.status, errorMessage(answer, request.status)));
+		};
+		request.onerror = () => reject(new ApiError(0, t('연결이 끊겼어요', 'The connection dropped')));
+		request.send(body);
+	});
+}
+
 /** 실패를 화면에 보일 한 줄로 바꿔요. ApiError 는 API 가 준 한국어 설명 그대로예요. */
 export function errorText(error: unknown): string
 {

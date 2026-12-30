@@ -1,0 +1,12 @@
+name: WSD
+group: train
+paper: Hu et al. · MiniCPM · 2024
+url: https://arxiv.org/abs/2404.06395
+preset: modern
+switch: schedule=wsd
+title: {ko: 유지 후 마지막에 감소, en: 'Hold, then decay at the end'}
+idea:
+  ko: 학습률을 올린 뒤 오래 유지하다가 마지막 20% 에서만 내려요. 중간 체크포인트에서 이어서 더 학습하기 쉽고, 끝에서 손실이 크게 떨어져요.
+  en: Warms up, holds the learning rate for most of training and decays only in the last 20%. Easy to continue from a middle checkpoint, with a sharp loss drop at the end.
+metric: {ko: cosine 과 마지막 검증 손실, en: Final validation loss against cosine}
+cautions: []

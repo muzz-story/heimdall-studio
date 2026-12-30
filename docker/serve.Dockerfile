@@ -15,6 +15,7 @@ COPY pyproject.toml uv.lock ./
 COPY packages/core/pyproject.toml packages/core/
 COPY packages/data/pyproject.toml packages/data/
 COPY packages/studio/pyproject.toml packages/studio/
+COPY packages/lm/pyproject.toml packages/lm/
 COPY packages/serve packages/serve
 RUN uv sync --frozen --no-dev --no-editable --package heimdall-serve
 

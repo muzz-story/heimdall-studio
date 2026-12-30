@@ -38,6 +38,8 @@ Heimdall STT 는 그 과정을 처음부터 끝까지 직접 해 보며 배울 �
 
 그 밖에: 작업 큐 · GPU / CPU 워커, 실험 기록(설정 · 데이터 · 점수 · 만든 사람), 계정 · 역할 · 감사 기록, 선택 기능으로 화면 도우미(Claude · OpenAI · Gemini).
 
+**LM Studio** (상단바 STT | LM): 언어 모델을 같은 방식으로 다뤄요. 작은 GPT 를 처음부터 학습(from scratch, RoPE · GQA · MoE 같은 기법을 켜고 끔), 공개 모델(Qwen3 · Qwen VL)을 LoRA · QLoRA 로 다듬기(SFT · DPO · SimPO · ORPO · GRPO · ReST-EM · SPIN · 자기 보상), 문서로 학습 데이터 레시피 만들기, 채팅 · 블라인드 비교, 공개 모델 비교, GGUF 내보내기 · OpenAI 호환 API 서빙까지 해요.
+
 ### 화면
 
 | | |
@@ -59,6 +61,7 @@ packages/
   data/     heimdall-data    녹음 → 클립 · AI 초안 · 평가셋 · 데이터셋 (PostgreSQL)
   studio/   heimdall-studio  FastAPI 스튜디오 API · 작업 큐 · 워커
   serve/    heimdall-serve   /v1/transcribe 서빙 (CT2 모델 폴더만 읽고 torch 없이 돌아요)
+  lm/       heimdall-lm      LM Studio 학습 코어 (처음부터 학습 · SFT · DPO · GRPO · 내보내기 CLI)
 web/                         React + Vite 웹 화면
 docker/                      서빙 CPU 이미지 · 클라우드 학습 GPU 이미지
 ```
@@ -174,6 +177,8 @@ The web studio walks through 10 steps:
 
 Also: a job queue with GPU / CPU workers, experiment records (config, data, scores, author), accounts with roles and an audit log, and an optional in-app assistant (Claude, OpenAI, Gemini).
 
+**LM Studio** (STT | LM in the top bar) does the same for language models: train a small GPT from scratch (switchable RoPE, GQA, MoE and more), fine-tune open models (Qwen3, Qwen VL) with LoRA or QLoRA (SFT, DPO, SimPO, ORPO, GRPO, ReST-EM, SPIN, self-rewarding), build training data from documents, chat and blind comparison, open model comparison, GGUF export and an OpenAI-compatible API.
+
 ### Screenshots
 
 | | |
@@ -195,6 +200,7 @@ packages/
   data/     heimdall-data    recordings to clips, AI drafts, eval sets, datasets (PostgreSQL)
   studio/   heimdall-studio  FastAPI studio API, job queue, workers
   serve/    heimdall-serve   /v1/transcribe server (reads only CT2 model folders, no torch)
+  lm/       heimdall-lm      LM Studio training core (from scratch, SFT, DPO, GRPO, export CLI)
 web/                         React + Vite web UI
 docker/                      CPU serving image, GPU image for cloud training
 ```

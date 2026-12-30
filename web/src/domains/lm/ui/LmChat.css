@@ -1,0 +1,265 @@
+.lm-chat
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-section);
+}
+
+.lm-chat__grid
+{
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+	gap: var(--space-section);
+	align-items: start;
+}
+
+.lm-chat__pair
+{
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-section);
+	align-items: stretch;
+}
+
+@media (max-width: 1100px)
+{
+	.lm-chat__grid,
+	.lm-chat__pair
+	{
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.lm-chat__main,
+.lm-chat__side
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-section);
+	min-width: 0;
+}
+
+.lm-chat__head
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin-bottom: 12px;
+	font-size: 13px;
+}
+
+.lm-chat__pick
+{
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.lm-chat__pick-label
+{
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.lm-chat__pick select
+{
+	min-height: var(--touch-min);
+	max-width: 100%;
+	padding: 0 10px;
+	border: 1px solid var(--color-input-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+	color: var(--color-text);
+	font-family: var(--font-mono);
+	font-size: 13px;
+}
+
+.lm-chat__turns
+{
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-height: 200px;
+	margin-bottom: 12px;
+}
+
+.lm-chat__bubble
+{
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-width: 92%;
+	padding: 12px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+}
+
+.lm-chat__bubble--user
+{
+	align-self: flex-end;
+	border-color: var(--color-primary-border);
+	background: var(--color-primary-soft);
+	white-space: pre-wrap;
+}
+
+.lm-chat__text
+{
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.8;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.lm-chat__unsure
+{
+	padding: 0 2px;
+	border-bottom: 2px solid var(--color-warning);
+	background: var(--color-warning-bg);
+	color: inherit;
+	cursor: help;
+}
+
+.lm-chat__cursor
+{
+	display: inline-block;
+	width: 8px;
+	height: 1em;
+	margin-left: 2px;
+	vertical-align: text-bottom;
+	background: var(--color-primary);
+	animation: lm-chat-blink 1s steps(2) infinite;
+}
+
+@keyframes lm-chat-blink
+{
+	to { visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+	.lm-chat__cursor { animation: none; }
+}
+
+.lm-chat__image
+{
+	display: block;
+	max-width: 240px;
+	max-height: 180px;
+	margin-bottom: 6px;
+	border-radius: var(--radius-sm);
+}
+
+.lm-chat__note
+{
+	margin: 0;
+	font-size: 13px;
+	color: var(--color-text-secondary);
+}
+
+.lm-chat__meta
+{
+	margin: 0;
+	font-size: 12px;
+	color: var(--color-text-tertiary);
+}
+
+.lm-chat__actions
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.lm-chat__edit
+{
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.lm-chat__edit textarea,
+.lm-chat__composer textarea
+{
+	width: 100%;
+	padding: 8px 10px;
+	border: 1px solid var(--color-input-border);
+	border-radius: var(--radius-md);
+	font: inherit;
+	font-size: 14px;
+	resize: vertical;
+}
+
+.lm-chat__composer
+{
+	display: flex;
+	align-items: end;
+	gap: 8px;
+}
+
+.lm-chat__form
+{
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.lm-chat__ask
+{
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.lm-chat__compare-answer
+{
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.lm-arena__players
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	border: 0;
+	padding: 0;
+	margin: 0;
+}
+
+.lm-arena__players legend
+{
+	padding: 0;
+	margin-bottom: 6px;
+	color: var(--color-text-secondary);
+}
+
+.lm-arena__slots
+{
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: var(--space-section);
+	align-items: stretch;
+}
+
+.lm-arena__reveal
+{
+	margin: 0;
+	padding-left: 18px;
+}
+
+.lm-chat__question-image
+{
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}

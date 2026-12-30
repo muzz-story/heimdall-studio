@@ -1,0 +1,12 @@
+name: Loss-free balancing
+group: moe
+paper: Wang et al. · 2024
+url: https://arxiv.org/abs/2408.15664
+switch: model.moe.balance=bias
+title: {ko: 보조 loss 없이 균형, en: Balance without an auxiliary loss}
+idea:
+  ko: 전문가마다 고르기 점수에만 더하는 bias 를 두고, 많이 쓰인 전문가는 깎고 덜 쓰인 전문가는 올려요. 손실에 벌점을 섞지 않아 본래 학습을 방해하지 않아요.
+  en: Keeps a per-expert bias added only when choosing experts, lowering busy ones and raising idle ones. No penalty is mixed into the loss, so it does not fight the main objective.
+metric: {ko: 전문가 사용률 최대 · 최소 · 검증 손실 (끔 · 보조 loss 와 비교), en: Max · min expert usage and validation loss (compared with off and aux loss)}
+cautions:
+  - {ko: 부하 분산을 끄면 전문가 몇 개로 쏠려(expert collapse) 작은 모델처럼 학습돼요., en: 'With balancing off, tokens collapse onto a few experts and it trains like a smaller model.'}

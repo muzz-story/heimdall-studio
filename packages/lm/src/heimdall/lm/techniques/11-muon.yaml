@@ -1,0 +1,13 @@
+name: Muon
+group: train
+paper: Jordan · 2024 · Moonlight (Kimi) · 2025
+url: https://kellerjordan.github.io/posts/muon/
+preset: modern
+switch: optimizer=muon
+title: {ko: 직교화한 업데이트, en: Orthogonalized updates}
+idea:
+  ko: 모멘텀을 Newton-Schulz 반복으로 직교화해서 가중치 행렬을 업데이트해요. 같은 성능에 필요한 계산량이 줄어요. 임베딩 · 정규화는 AdamW 가 맡아요.
+  en: Orthogonalizes the momentum with Newton-Schulz iterations before updating weight matrices, reaching the same quality with less compute. Embeddings and norms stay on AdamW.
+metric: {ko: AdamW 와 같은 step 에서 손실, en: Loss at the same step as AdamW}
+cautions:
+  - {ko: 처음부터 학습할 때만 써요. AdamW 로 사전학습된 모델을 Muon 으로 파인튜닝하면 결과가 나빠져요., en: Use it only from scratch. Fine-tuning an AdamW-pretrained model with Muon makes it worse.}

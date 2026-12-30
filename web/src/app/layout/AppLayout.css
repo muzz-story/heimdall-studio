@@ -11,7 +11,16 @@
 	background: var(--color-header);
 	color: var(--color-surface);
 }
-.top-bar__brand { font-size: 16px; font-weight: 700; }
+.top-bar__brand {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--color-surface);
+	font-size: 16px;
+	font-weight: 700;
+	text-decoration: none;
+}
+.top-bar__brand:hover { color: var(--color-surface); }
 .top-bar__project { font-size: 13px; color: var(--color-header-text-muted); }
 .top-bar__space { flex: 1; }
 .top-bar__toggle {
@@ -37,13 +46,26 @@
 }
 .top-bar__off:hover { color: var(--color-warning-text); text-decoration: underline; }
 .top-bar__toggle[aria-pressed='true'] { background: var(--color-header-chip-bg); color: var(--color-header-chip-text); }
-/* 화면 언어 토글: 두 칸을 붙여 한 덩어리로 보여요 */
-.top-bar__lang { display: flex; }
-.top-bar__lang .top-bar__toggle { padding: 0 10px; border-radius: 0; font-weight: 600; }
-.top-bar__lang .top-bar__toggle + .top-bar__toggle { margin-left: -1px; }
-.top-bar__lang .top-bar__toggle:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
-.top-bar__lang .top-bar__toggle:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
-.top-bar__lang .top-bar__toggle[aria-pressed='true'] { background: var(--color-surface); color: var(--color-header); cursor: default; }
+/* 붙은 칸 토글 (스튜디오 전환 · 화면 언어): 고른 칸이 흰 바탕이에요 */
+.top-bar__segment { display: flex; }
+.top-bar__segment .top-bar__toggle {
+	display: flex;
+	align-items: center;
+	padding: 0 10px;
+	border-radius: 0;
+	font-weight: 600;
+	text-decoration: none;
+}
+.top-bar__segment .top-bar__toggle:hover { color: var(--color-surface); }
+.top-bar__segment .top-bar__toggle + .top-bar__toggle { margin-left: -1px; }
+.top-bar__segment .top-bar__toggle:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.top-bar__segment .top-bar__toggle:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.top-bar__segment .top-bar__toggle[aria-pressed='true'],
+.top-bar__segment .top-bar__toggle[aria-current='page'] {
+	background: var(--color-surface);
+	color: var(--color-header);
+	cursor: default;
+}
 
 .app-layout { display: flex; flex: 1; flex-wrap: wrap; align-items: stretch; }
 .app-layout__work {

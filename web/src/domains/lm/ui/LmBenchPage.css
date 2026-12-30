@@ -1,0 +1,38 @@
+.lm-board__controls { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-bottom: 16px; }
+.lm-board__sort {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.lm-board__sort:hover { color: var(--color-text); }
+.lm-board__sort { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lm-board__sort[aria-pressed='true'] { color: var(--color-primary); }
+.lm-board__picked { font-weight: 600; background: var(--color-primary-soft); }
+/* 1 ~ 3위는 동그라미 안에 등수를 써요 (색만으로 알리지 않게 숫자가 늘 있어요) */
+.lm-board__rank {
+	display: inline-grid;
+	place-items: center;
+	min-width: 24px;
+	height: 24px;
+	border-radius: var(--radius-pill);
+	font: 600 12px var(--font-mono);
+	color: var(--color-text-secondary);
+}
+.lm-board__rank--1 { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.lm-board__rank--2 { background: var(--color-neutral-bg); color: var(--color-neutral-text); }
+.lm-board__rank--3 { background: var(--color-primary-soft); color: var(--color-primary-hover); }
+.lm-board__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; }
+.lm-board__legend li { display: inline-flex; align-items: center; gap: 6px; }
+.lm-board__swatch { width: 10px; height: 10px; border-radius: 2px; }
+.lm-card-import__table {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px 0;
+	border-top: 1px solid var(--color-divider);
+}
+.lm-card-import__table select { max-width: 320px; }
+.lm-board__table td { white-space: nowrap; }

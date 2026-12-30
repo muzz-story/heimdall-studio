@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS clip (
 );
 CREATE INDEX IF NOT EXISTS clip_audio ON clip (audio, start, clip);
 CREATE INDEX IF NOT EXISTS clip_status ON clip (status);
+CREATE INDEX IF NOT EXISTS clip_source ON clip (source);
 CREATE TABLE IF NOT EXISTS clip_edit (
 	id bigserial PRIMARY KEY,
 	clip text NOT NULL REFERENCES clip (clip),

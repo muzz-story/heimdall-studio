@@ -482,6 +482,25 @@ def load_choice() -> Choice:
 	return Choice.model_validate({'provider': provider, 'model': PROVIDERS[provider].models[0]})
 
 
+def ask_text(system: str, text: str) -> str:
+	"""고른 공급자에게 한 번 묻고 글만 받아요 (계획 도구 호출은 버려요).
+
+	Args:
+		system: 시스템 안내.
+		text: 사용자 줄.
+
+	Returns:
+		답 글.
+
+	Raises:
+		LookupError: 고른 공급자의 키나 Gemini 프로젝트를 넣지 않았을 때.
+		ProviderError: 공급자 API 가 실패했을 때.
+	"""
+	choice = load_choice()
+	turn = ChatTurn.model_construct(role='user', text=text)
+	return ASK[choice.provider](choice, _credential(choice), system, [turn]).text
+
+
 def _local(text: str) -> str:
 	"""데이터 폴더 · 홈 폴더 경로를 지워요 (사용자 이름이 공급자로 나가지 않게)."""
 	return text.replace(str(data_path('')), '').replace(str(Path.home()), '~')

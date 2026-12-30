@@ -29,7 +29,7 @@ from heimdall.core.config import TrainConfig, data_path, load_config
 from heimdall.core.i18n import t
 from heimdall.studio.db import connect
 from heimdall.studio.experiments import experiment_dir
-from heimdall.studio.jobs import CloudPackInput, enqueue
+from heimdall.studio.jobs import CloudPackInput, enqueue, lm_experiment_dir
 
 PACK_FILE: Final = 'pack.json'
 """패키지 정보 파일. run.sh 가 결과에 result.json 으로 같이 넣어요."""
@@ -283,7 +283,7 @@ def core_source() -> Path:
 	return root
 
 
-def _write_text(pack: zipfile.ZipFile, name: str, text: str, mode: int = 0o644) -> None:
+def write_text(pack: zipfile.ZipFile, name: str, text: str, mode: int = 0o644) -> None:
 	"""글 파일 하나를 zip 에 넣어요. run.sh 는 실행 권한을 같이 남겨요."""
 	info = zipfile.ZipInfo(name, date_time=datetime.now().timetuple()[:6])
 	info.external_attr = mode << 16
@@ -291,7 +291,7 @@ def _write_text(pack: zipfile.ZipFile, name: str, text: str, mode: int = 0o644) 
 	pack.writestr(info, text)
 
 
-def _write_core(pack: zipfile.ZipFile) -> None:
+def write_core(pack: zipfile.ZipFile) -> None:
 	"""학습 코어 소스(pyproject.toml + 파이썬 파일)를 heimdall-core/ 에 넣어요."""
 	root = core_source()
 	pack.write(root / 'pyproject.toml', 'heimdall-core/pyproject.toml')
@@ -304,7 +304,7 @@ def _write_data(pack: zipfile.ZipFile, plan: Plan) -> None:
 	for name in ('config.yaml', 'env.lock'):
 		pack.write(data_path(plan.folder) / name, f'data/{plan.folder}/{name}')
 	for path, lines in plan.manifests.items():
-		_write_text(pack, f'data/{path}', '\n'.join(lines) + '\n')
+		write_text(pack, f'data/{path}', '\n'.join(lines) + '\n')
 	pack.write(data_path(_safe(plan.config.rulebook)), f'data/{plan.config.rulebook}')
 	noise = plan.config.augment.noise
 	if noise:
@@ -337,13 +337,13 @@ def build_pack(experiment_id: int, out: Path, audio: bool) -> dict:
 	out.parent.mkdir(parents=True, exist_ok=True)
 	part = out.with_suffix('.part')
 	with zipfile.ZipFile(part, 'w', zipfile.ZIP_DEFLATED) as pack:
-		_write_core(pack)
+		write_core(pack)
 		_write_data(pack, plan)
 		if audio:
 			_write_audio(pack, plan.clips)
-		_write_text(pack, 'run.sh', run_sh(plan, out.stem), 0o755)
-		_write_text(pack, 'README.md', readme(out.stem, audio))
-		_write_text(pack, PACK_FILE, json.dumps(info, ensure_ascii=False, indent=2))
+		write_text(pack, 'run.sh', run_sh(plan, out.stem), 0o755)
+		write_text(pack, 'README.md', readme(out.stem, audio))
+		write_text(pack, PACK_FILE, json.dumps(info, ensure_ascii=False, indent=2))
 	part.replace(out)
 	return {'done': str(out), 'bytes': out.stat().st_size, **info}
 
@@ -369,7 +369,7 @@ def _result_info(tar: tarfile.TarFile) -> dict:
 
 
 def _check_experiment(info: dict) -> Path:
-	"""결과가 이 스튜디오의 그 실험(같은 config.yaml)에서 나왔는지 확인해요.
+	"""결과가 이 스튜디오의 그 실험(같은 config.yaml)에서 나왔는지 확인해요 (LM 패키지면 LM 실험).
 
 	Returns:
 		실험 폴더.
@@ -378,7 +378,8 @@ def _check_experiment(info: dict) -> Path:
 		LookupError: 실험이 없을 때.
 		ValueError: config.yaml 이 다를 때.
 	"""
-	folder = experiment_dir(int(info['experiment']))
+	place = lm_experiment_dir if info.get('studio') == 'lm' else experiment_dir
+	folder = place(int(info['experiment']))
 	config = folder / 'config.yaml'
 	if not config.exists():
 		raise LookupError(
@@ -455,11 +456,31 @@ def unpack_result(tgz: Path) -> dict:
 				)
 		staging = Path(tempfile.mkdtemp(prefix='cloud-', dir=folder))
 		try:
-			# data 필터가 링크 · 절대 경로 · 권한 비트를 막아요
-			tar.extractall(staging, members=members, filter='data')
+			_extract(tar, members, staging)
 			return {**_move_runs(staging / runs, folder / 'runs', seeds), **_summary(info)}
 		finally:
 			shutil.rmtree(staging, ignore_errors=True)
+
+
+def _extract(tar: tarfile.TarFile, members: list[tarfile.TarInfo], staging: Path) -> None:
+	"""파일을 하나씩 풀면서 푼 크기를 1% 마다 진행 줄(step/of = %)로 내요 (큰 결과는 느려요)."""
+	odd = [member.name for member in members if not (member.isfile() or member.isdir())]
+	if odd:
+		# 상대 링크도 막아요. 내보내기 · 묶기가 링크를 따라 데이터 폴더 전체를 읽을 수 있어요
+		raise ValueError(
+			t(
+				f'결과 묶음에 파일 · 폴더가 아닌 것(링크 등)이 있어요: {odd[0]}',
+				f'The result archive has a non-file, non-folder entry (a link?): {odd[0]}',
+			)
+		)
+	total, done, shown = sum(member.size for member in members) or 1, 0, -1
+	for member in members:
+		# data 필터가 절대 경로 · 바깥 경로 · 권한 비트를 막아요
+		tar.extract(member, staging, filter='data')
+		done += member.size
+		if (percent := done * 100 // total) != shown:
+			print(json.dumps({'step': percent, 'of': 100}), flush=True)
+			shown = percent
 
 
 def _move_runs(source: Path, target: Path, seeds: list[int]) -> dict:
@@ -485,7 +506,7 @@ def _move_runs(source: Path, target: Path, seeds: list[int]) -> dict:
 
 def _summary(info: dict) -> dict:
 	"""가져온 결과에 남길 패키지 정보예요."""
-	return {key: info.get(key) for key in ('experiment', 'pack', 'clips', 'dropped')}
+	return {key: info.get(key) for key in ('experiment', 'pack', 'clips', 'dropped', 'studio')}
 
 
 router = APIRouter(prefix='/api')

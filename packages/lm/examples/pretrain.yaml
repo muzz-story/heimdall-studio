@@ -1,0 +1,14 @@
+# 4060(8GB)에서 약 23M 짜리 GPT 를 처음부터 학습. 경로는 데이터 폴더 기준이에요.
+dataset: lm/datasets/kowiki-32k   # heimdall-lm dataset 이 만든 폴더
+preset: modern                    # gpt2 (2019년 방식) · modern (RoPE · GQA · SwiGLU · QK-Norm · Muon · WSD)
+model:                            # 적지 않은 값은 프리셋대로예요. 기법 하나만 끄려면 rope: false 처럼 적어요
+  layers: 6
+  d_model: 384
+  heads: 6
+  context: 512
+learning_rate: 6.0e-4
+steps: 8000
+batch_size: 16                    # 메모리가 모자라면 줄이고, 줄인 만큼 grad_accum 을 늘려요
+grad_accum: 4
+save_every: 1000                  # 체크포인트를 저장하고 prompts 를 이어 써 보는 간격
+prompts: [옛날 옛적에, 대한민국의 수도는, 오늘 아침에 일어나서]

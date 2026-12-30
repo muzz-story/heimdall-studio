@@ -1,0 +1,15 @@
+# 4060(8GB)에서 Qwen3-0.6B 를 QLoRA 로 다듬기. 경로는 데이터 폴더 기준이에요.
+# 대화 파일은 줄마다 {"messages": [{"role": "user", "content": ...}, {"role": "assistant", "content": ...}]}
+base: Qwen/Qwen3-0.6B             # Hugging Face 이름이나 폴더
+train: lm/sft/aya-ko/train.jsonl
+eval: lm/sft/aya-ko/eval.jsonl    # 학습에 섞지 않고 체크포인트마다 손실만 재요
+method: qlora                     # qlora (베이스 4bit, NVIDIA 만) · lora (16bit 그대로)
+lora: {r: 16, alpha: 32, dropout: 0.05}
+epochs: 3                         # steps 를 적으면 그 스텝 수만큼만 해요
+context: 1024                     # 대화 하나의 최대 토큰 수
+learning_rate: 2.0e-4
+optimizer: adamw_8bit
+batch_size: 2                     # 어휘 15만이라 로짓이 커요. 메모리가 모자라면 1 로 줄이고 grad_accum 을 늘려요
+grad_accum: 4
+save_every: 40                    # 체크포인트를 저장하고 prompts 에 답해 보는 간격
+prompts: [대한민국의 수도는 어디예요?, 감기에 걸렸을 때 어떻게 해야 해요?]

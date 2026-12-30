@@ -1,0 +1,13 @@
+name: RoPE
+group: arch
+paper: Su et al. · RoFormer · 2021
+url: https://arxiv.org/abs/2104.09864
+preset: modern
+switch: model.rope
+title: {ko: 회전 위치 인코딩, en: Rotary position embedding}
+idea:
+  ko: 위치를 따로 더하지 않고, 쿼리 · 키 벡터를 위치만큼 돌려요. 두 토큰의 내적이 거리에만 달려서 상대 위치를 자연스럽게 알아요.
+  en: Instead of adding a position vector, it rotates queries and keys by their position. The dot product of two tokens then depends only on their distance, so relative position comes for free.
+metric: {ko: 같은 step 에서 검증 손실 · 학습한 길이보다 긴 글, en: Validation loss at the same step · text longer than the training context}
+cautions:
+  - {ko: 끄면 GPT-2 처럼 위치 임베딩을 학습해서 컨텍스트 × d_model 파라미터가 늘어요., en: When off it learns position embeddings like GPT-2 and adds context × d_model parameters.}

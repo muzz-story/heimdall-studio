@@ -1,0 +1,12 @@
+name: Gated Attention
+group: arch
+paper: Qiu et al. (Qwen) · 2025
+url: https://arxiv.org/abs/2505.06708
+switch: model.gated_attention
+title: {ko: 어텐션 출력에 게이트, en: A gate on the attention output}
+idea:
+  ko: 어텐션 결과에 헤드마다 0 ~ 1 사이 게이트(입력에서 계산한 시그모이드)를 곱해요. 볼 것이 없을 때 첫 토큰에 몰리는 attention sink 가 줄고 학습이 안정돼요.
+  en: Multiplies each head's attention output by a 0 – 1 gate (a sigmoid of the input). The attention sink on the first token shrinks and training gets more stable.
+metric: {ko: 같은 step 에서 검증 손실 · grad norm, en: Validation loss and grad norm at the same step}
+cautions:
+  - {ko: 헤드마다 값 하나인 가벼운 판이에요. 원소마다 게이트는 "원소별 Gated Attention" 카드예요., en: This is the light head-wise version. The element-wise gate has its own card.}

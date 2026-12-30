@@ -13,4 +13,5 @@ def empty_studio(db: str, monkeypatch: pytest.MonkeyPatch) -> str:
 		이 테스트가 쓰는 DB 연결 주소.
 	"""
 	monkeypatch.setattr(auth, '_failures', {})
+	monkeypatch.setattr(auth, '_trusted', set())
 	return db

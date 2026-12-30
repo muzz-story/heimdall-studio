@@ -163,6 +163,48 @@ def test_events_stream_until_job_ends() -> None:
 
 
 @pytest.mark.usefixtures('data_root')
+def test_events_wake_on_db_notice() -> None:
+	"""진행률이 바뀌면 DB 알림으로 바로 깨어나요. 하트비트만은 안 깨우고, 닫힌 화면은 그만 봐요."""
+	import asyncio
+	import threading
+	import time
+	from typing import LiteralString
+
+	from heimdall.studio.api import JobChanges
+
+	class Open:
+		"""연결이 살아 있는 화면이에요."""
+
+		closed = False
+
+		async def is_disconnected(self) -> bool:
+			"""닫혔는지예요."""
+			return self.closed
+
+	job = client.post('/api/jobs', json={'kind': 'draft'}).json()['job']
+	changes = JobChanges()
+	seen = changes.seen(job)
+	time.sleep(0.5)  # 듣는 스레드가 LISTEN 할 때까지
+
+	def touch(sql: LiteralString) -> None:
+		with connect() as conn:
+			conn.execute(sql, (job,))
+
+	screen = Open()
+	began = time.monotonic()
+	threading.Timer(0.2, touch, ('UPDATE job SET heartbeat = now() WHERE id = %s',)).start()
+	threading.Timer(
+		0.6, touch, ('UPDATE job SET progress = \'{"step": 1}\' WHERE id = %s',)
+	).start()
+	assert not asyncio.run(changes.wait(job, seen, screen))  # type: ignore[arg-type]
+	waited = time.monotonic() - began
+	assert 0.5 < waited < changes.FALLBACK_S - 1
+	assert changes.seen(job) == seen + 1
+	screen.closed = True
+	assert asyncio.run(changes.wait(job, seen + 1, screen))  # type: ignore[arg-type]
+
+
+@pytest.mark.usefixtures('data_root')
 def test_metrics_are_progress_lines_from_log() -> None:
 	"""학습 그래프용으로 로그에서 진행률 줄만 처음부터 돌려줘요."""
 	job = client.post('/api/jobs', json={'kind': 'draft'}).json()['job']
@@ -287,6 +329,7 @@ def test_apple_silicon_reports_mps_with_unified_memory(monkeypatch: pytest.Monke
 def test_gpu_usage_reads_nvidia_smi(monkeypatch: pytest.MonkeyPatch) -> None:
 	"""GPU 사용률은 nvidia-smi 값을 숫자로 주고, 못 재는 전력([N/A])은 null 이에요."""
 	smi = SimpleNamespace(stdout='NVIDIA GeForce RTX 4060, 40, 2218, 8188, 49, [N/A]\n')
+	monkeypatch.setattr(api, '_smi_seen', {})
 	monkeypatch.setattr(api.subprocess, 'run', lambda *args, **kwargs: smi)
 	assert client.get('/api/gpu').json() == [
 		{
@@ -303,4 +346,6 @@ def test_gpu_usage_reads_nvidia_smi(monkeypatch: pytest.MonkeyPatch) -> None:
 		raise FileNotFoundError('nvidia-smi')
 
 	monkeypatch.setattr(api.subprocess, 'run', missing)
+	assert client.get('/api/gpu').json()[0]['util'] == 40.0  # 잠깐은 기억한 값이에요
+	monkeypatch.setattr(api, '_smi_seen', {})
 	assert client.get('/api/gpu').json() == []

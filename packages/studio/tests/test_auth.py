@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 import pytest
+from fastapi import Response
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
@@ -46,7 +47,8 @@ def test_without_accounts_only_this_pcs_own_pages_get_in() -> None:
 	]:
 		assert here.get('/api/sources', headers=headers).status_code == 403, headers
 		assert here.post('/api/auth/users', json=sneaky, headers=headers).status_code == 403
-		assert here.post('/api/auth/setup', json=ADMIN, headers=headers).status_code == 400
+		blocked = 403 if 'sec-fetch-site' in headers else 400
+		assert here.post('/api/auth/setup', json=ADMIN, headers=headers).status_code == blocked
 	page = {'origin': 'http://localhost:5173', 'sec-fetch-site': 'same-site'}
 	assert here.get('/api/sources', headers=page).status_code == 200
 	assert here.get('/api/sources', headers={'host': '[::1]:8400'}).status_code == 200
@@ -86,7 +88,7 @@ def test_first_admin_only_here_then_every_request_needs_a_session() -> None:
 
 @pytest.mark.usefixtures('data_root')
 def test_members_work_but_only_admins_manage_users_keys_and_the_assistant() -> None:
-	"""사용자는 단계 작업을 하고, 계정 · 키 · 도우미 설정은 관리자만 해요. 고친 사람도 남아요."""
+	"""사용자는 단계 작업을 해요. 계정 · 키 · 도우미 · HF 올리기 · 남의 작업 취소는 관리자만."""
 	auth.add_user(ADMIN['name'], ADMIN['password'], 'admin')
 	admin = _signed_in(ADMIN)
 	assert admin.post('/api/auth/users', json=MEMBER).json()['role'] == 'member'
@@ -96,6 +98,11 @@ def test_members_work_but_only_admins_manage_users_keys_and_the_assistant() -> N
 	queued = member.post('/api/jobs', json={'kind': 'draft', 'input': {}})
 	assert queued.status_code == 200
 	assert member.get(f'/api/jobs/{queued.json()["job"]}').json()['created_by'] == 'kim'
+	upload = {'kind': 'lm_upload', 'input': {'name': 'm', 'repo': 'someone/leak'}}
+	assert member.post('/api/jobs', json=upload).status_code == 403
+	boss_job = admin.post('/api/jobs', json={'kind': 'draft', 'input': {}}).json()['job']
+	assert member.post(f'/api/jobs/{boss_job}/cancel').status_code == 403
+	assert member.post(f'/api/jobs/{queued.json()["job"]}/cancel').json()['canceled']
 	for method, path in [
 		('get', '/api/settings/keys'),
 		('get', '/api/auth/users'),
@@ -181,7 +188,10 @@ def test_members_only_use_uploads_and_data_folder_models(data_root: Path) -> Non
 
 @pytest.mark.usefixtures('data_root')
 def test_proxy_headers_cookie_name_limits_and_security_headers() -> None:
-	"""프록시 헤더는 이 PC 의 프록시가 보낼 때만 믿어요. 한 이름을 여러 주소에서 맞혀도 잠가요."""
+	"""프록시 헤더는 이 PC 의 프록시가 보낼 때만 믿어요. 한 이름은 여러 주소에서 틀려도 잠가요.
+
+	로그인했던 주소는 이름 잠금에서 빼요.
+	"""
 	auth.add_user(ADMIN['name'], ADMIN['password'], 'admin')
 	https = {'x-forwarded-proto': 'https', 'x-forwarded-for': '203.0.113.9'}
 	via_proxy = _browser().post('/api/auth/login', json=ADMIN, headers=https)
@@ -194,10 +204,16 @@ def test_proxy_headers_cookie_name_limits_and_security_headers() -> None:
 	for number in range(auth.NAME_FAIL_LIMIT):
 		_browser(f'10.0.1.{number}').post('/api/auth/login', json=wrong)
 	assert _browser('10.0.2.1').post('/api/auth/login', json=ADMIN).status_code == 429
+	# 남이 틀려도 전에 로그인했던 주소는 막히지 않아요
+	assert _browser('198.51.100.4').post('/api/auth/login', json=ADMIN).status_code == 200
+	other_site = {'sec-fetch-site': 'cross-site'}
+	assert _browser().post('/api/auth/login', json=ADMIN, headers=other_site).status_code == 403
 	reply = _browser().get('/api/auth')
 	assert "frame-ancestors 'none'" in reply.headers['content-security-policy']
 	assert reply.headers['x-content-type-options'] == 'nosniff'
 	assert _browser().get('/openapi.json').status_code == 404
+	assert api._web_cache('/', Response()).headers['cache-control'] == 'no-cache'
+	assert 'immutable' in api._web_cache('/assets/index-x.js', Response()).headers['cache-control']
 
 
 def test_access_log_hides_login_callback_codes() -> None:

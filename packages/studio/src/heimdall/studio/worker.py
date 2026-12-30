@@ -21,8 +21,21 @@ from psycopg.rows import DictRow
 from psycopg.types.json import Jsonb
 
 from heimdall.core.config import data_path
+from heimdall.core.i18n import t
 from heimdall.studio.db import ACTOR, connect
-from heimdall.studio.jobs import KINDS, ConvertInput, Resource, TrainInput, beat, claim, enqueue
+from heimdall.studio.jobs import (
+	KINDS,
+	ConvertInput,
+	LmRecipeInput,
+	LmTrainInput,
+	Resource,
+	TrainInput,
+	beat,
+	claim,
+	enqueue,
+	lm_pairs_file,
+	lm_recipe_dir,
+)
 from heimdall.studio.settings import key_env
 
 IDLE_SECONDS: Final = 1.0
@@ -146,22 +159,29 @@ def _new_model(
 	return row['id']
 
 
-def _retry_smaller(conn: psycopg.Connection[DictRow], i: TrainInput) -> None:
+def _retry_smaller(
+	conn: psycopg.Connection[DictRow], kind: str, i: TrainInput | LmTrainInput, config: dict
+) -> None:
 	"""GPU 메모리가 모자라 죽은 학습을 배치를 반으로 줄여 마지막 체크포인트부터 다시 줄 세워요.
 
 	기울기 누적을 두 배로 늘려서 실질 배치(배치 × 누적)는 그대로예요.
 
 	Args:
 		conn: 열린 연결.
+		kind: 작업 종류 (train · lm_pretrain · lm_sft).
 		i: 죽은 학습의 입력.
+		config: 실험 설정 (batch_size · grad_accum).
 	"""
-	row = conn.execute('SELECT config FROM experiment WHERE id = %s', (i.experiment,)).fetchone()
-	assert row is not None
-	batch = i.batch_size or row['config']['batch_size']
-	accum = i.grad_accum or row['config']['grad_accum']
+	batch = i.batch_size or config['batch_size']
+	accum = i.grad_accum or config['grad_accum']
 	if batch > 1:
 		retry = i.model_copy(update={'batch_size': batch // 2, 'grad_accum': accum * 2})
-		enqueue(conn, 'train', retry.model_copy(update={'resume': True}))
+		enqueue(conn, kind, retry.model_copy(update={'resume': True}))
+
+
+def _out_of_memory(status: str, result: dict) -> bool:
+	"""GPU 메모리가 모자라 죽었는지예요."""
+	return status == 'failed' and 'OutOfMemoryError' in str(result.get('error'))
 
 
 def _on_train(conn: psycopg.Connection[DictRow], job: dict, status: str, result: dict) -> None:
@@ -176,8 +196,97 @@ def _on_train(conn: psycopg.Connection[DictRow], job: dict, status: str, result:
 	assert run is not None
 	if status == 'done':
 		_new_model(conn, run['method'], result['done'], run['id'], None)
-	elif status == 'failed' and 'OutOfMemoryError' in str(result.get('error')):
-		_retry_smaller(conn, i)
+	elif _out_of_memory(status, result):
+		row = conn.execute(
+			'SELECT config FROM experiment WHERE id = %s', (i.experiment,)
+		).fetchone()
+		assert row is not None
+		_retry_smaller(conn, 'train', i, row['config'])
+
+
+def _on_lm_train(conn: psycopg.Connection[DictRow], job: dict, status: str, result: dict) -> None:
+	"""LM 학습 run 상태 · 마지막 모델 폴더를 적고, GPU 메모리가 모자랐으면 배치를 줄여 다시 해요."""
+	i = LmTrainInput.model_validate(job['input'])
+	row = conn.execute(
+		'UPDATE lm_run SET status = %s, final = %s WHERE experiment = %s AND seed = %s'
+		' RETURNING (SELECT config FROM lm_experiment WHERE id = lm_run.experiment) AS config',
+		(status, result.get('done'), i.experiment, i.seed),
+	).fetchone()
+	assert row is not None
+	if _out_of_memory(status, result):
+		_retry_smaller(conn, job['kind'], i, row['config'])
+
+
+DRAFT_COLUMNS: Final = ('source', 'chunk_no', 'chunk', 'question', 'answer', 'prob')
+"""초안 파일 한 줄에서 lm_draft 에 넣는 값."""
+
+
+def _on_lm_recipe(conn: psycopg.Connection[DictRow], job: dict, status: str, result: dict) -> None:
+	"""데이터 레시피 초안을 검수할 수 있게 lm_draft 에 넣어요.
+
+	멈추거나 실패해도 그때까지 쓴 초안은 넣어요. 이미 검수를 시작한 레시피는 건드리지 않아요
+	(다시 돌려도 검수한 것을 잃지 않게).
+	"""
+	recipe = LmRecipeInput.model_validate(job['input']).recipe
+	path = lm_recipe_dir(recipe) / 'drafts.jsonl'
+	reviewed = conn.execute(
+		"SELECT 1 FROM lm_draft WHERE recipe = %s AND (state <> 'draft' OR edited) LIMIT 1",
+		(recipe,),
+	).fetchone()
+	if reviewed or not path.exists():
+		return
+	lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+	rows = [json.loads(line) for line in lines if line.strip()]
+	conn.execute('DELETE FROM lm_draft WHERE recipe = %s', (recipe,))
+	with conn.cursor() as cur:
+		cur.executemany(
+			'INSERT INTO lm_draft (recipe, source, chunk_no, chunk, question, answer, prob)'
+			' VALUES (%s, %s, %s, %s, %s, %s, %s)',
+			[(recipe, *(row[key] for key in DRAFT_COLUMNS)) for row in rows],
+		)
+
+
+def _on_lm_pairs(conn: psycopg.Connection[DictRow], job: dict, status: str, result: dict) -> None:
+	"""선호 쌍 후보를 고를 수 있게 lm_pair_draft 에 넣어요 (다 쓴 뒤에만 파일이 생겨요)."""
+	path = lm_pairs_file(job['id'])
+	if status != 'done' or not path.exists():
+		return
+	rows = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line]
+	with conn.cursor() as cur:
+		cur.executemany(
+			'INSERT INTO lm_pair_draft (job, messages, answers) VALUES (%s, %s, %s)',
+			[
+				(job['id'], Jsonb(row['prompt']), Jsonb(row['answers']))
+				for row in rows
+				# 빈 답이 있으면 고를 거리가 없어서 빼요
+				if all(answer['text'].strip() for answer in row['answers'])
+			],
+		)
+
+
+def _on_lm_bench_eval(
+	conn: psycopg.Connection[DictRow], job: dict, status: str, result: dict
+) -> None:
+	"""이 PC 에서 잰 bits per byte 를 공개 모델 점수로 적어요 (출처는 이 작업이에요)."""
+	if status != 'done':
+		return
+	data = Path(job['input']['data'])
+	note = t(
+		f'이 PC 에서 잼 · 대화 {result["examples"]}개 · 답 {result["bytes"]} 바이트',
+		f'Measured here · {result["examples"]} chats · {result["bytes"]} answer bytes',
+	)
+	conn.execute(
+		'INSERT INTO lm_bench_score (model, benchmark, score, source, note, created_by)'
+		' VALUES (%s, %s, %s, %s, %s, %s)',
+		(
+			job['input']['model'],
+			f'Bits per byte ({data.parent.name}/{data.stem})',
+			result['bits_per_byte'],
+			f'heimdall:job/{job["id"]}',
+			note,
+			ACTOR.get(),
+		),
+	)
 
 
 def _on_evaluate(conn: psycopg.Connection[DictRow], job: dict, status: str, result: dict) -> None:
@@ -233,6 +342,23 @@ def _on_convert(conn: psycopg.Connection[DictRow], job: dict, status: str, resul
 		)
 
 
+def _lm_cloud_runs(conn: psycopg.Connection[DictRow], result: dict) -> None:
+	"""클라우드에서 학습한 LM 시드를 run 기록으로 남겨요.
+
+	Raises:
+		ValueError: 이 PC 에서 이미 학습을 마친 시드일 때.
+	"""
+	for run in result['runs']:
+		row = conn.execute(
+			"INSERT INTO lm_run (experiment, seed, status, final) VALUES (%s, %s, 'done', %s)"
+			" ON CONFLICT (experiment, seed) DO UPDATE SET status = 'done', final = EXCLUDED.final"
+			" WHERE lm_run.status <> 'done' RETURNING id",
+			(result['experiment'], run['seed'], run['final']),
+		).fetchone()
+		if row is None:
+			raise ValueError(f'seed-{run["seed"]} 는 이미 학습을 마친 기록이 있어요')
+
+
 def _on_cloud_result(
 	conn: psycopg.Connection[DictRow], job: dict, status: str, result: dict
 ) -> None:
@@ -242,6 +368,9 @@ def _on_cloud_result(
 		ValueError: 이 PC 에서 이미 학습을 마친 시드일 때.
 	"""
 	if status != 'done':
+		return
+	if result.get('studio') == 'lm':
+		_lm_cloud_runs(conn, result)
 		return
 	experiment = conn.execute(
 		'UPDATE experiment SET location = %s WHERE id = %s RETURNING config, evalset, rulebook',
@@ -276,6 +405,11 @@ HOOKS: Final[dict[str, Hook]] = {
 	'merge': _on_merge,
 	'convert': _on_convert,
 	'cloud_result': _on_cloud_result,
+	'lm_pretrain': _on_lm_train,
+	'lm_sft': _on_lm_train,
+	'lm_recipe': _on_lm_recipe,
+	'lm_pairs': _on_lm_pairs,
+	'lm_bench_eval': _on_lm_bench_eval,
 }
 """작업 종류 → 끝난 뒤 결과를 기록하는 함수."""
 

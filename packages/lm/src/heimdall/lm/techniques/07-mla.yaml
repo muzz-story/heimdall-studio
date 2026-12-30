@@ -1,0 +1,14 @@
+name: MLA
+group: arch
+paper: DeepSeek-AI · DeepSeek-V2 · 2024
+url: https://arxiv.org/abs/2405.04434
+switch: model.mla
+title: {ko: K · V 를 잠재 벡터로 압축, en: Compress K · V into a latent vector}
+idea:
+  ko: 키 · 값을 작은 잠재 벡터 하나로 압축해 캐시하고, 쓸 때 헤드별로 펼쳐요. GQA 보다 KV 캐시가 작으면서 품질은 그대로예요.
+  en: Caches keys and values as one small latent vector and expands it per head when used. The KV cache is smaller than GQA with no loss in quality.
+metric: {ko: KV 캐시 크기 · 검증 손실, en: KV cache size · validation loss}
+cautions:
+  - {ko: 잠재 벡터는 d_model 의 1/4 이에요 (model.mla.latent 로 바꿔요). 켜면 GQA(kv_heads)는 안 써요., en: The latent is a quarter of d_model (set model.mla.latent). GQA (kv_heads) is ignored when on.}
+  - {ko: RoPE 는 모든 헤드가 나눠 쓰는 위치 키에 따로 실어요. 여기서는 위치 몫이 헤드 폭과 같아요 (DeepSeek 는 절반)., en: RoPE goes on a separate position key shared by all heads. Here its width equals the head width (DeepSeek uses half).}
+  - {ko: 작은 모델 · 짧은 컨텍스트에서는 KV 캐시 이득이 잘 안 보여요. 검증 손실이 GQA 와 비슷한지 봐요., en: 'At small size and short context the KV cache gain barely shows; check that validation loss stays close to GQA.'}

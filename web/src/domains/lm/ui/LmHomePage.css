@@ -1,0 +1,4 @@
+.lm-home { display: flex; flex-direction: column; gap: 18px; }
+.lm-home__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+.lm-home__list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding-left: 0; list-style: none; }
+.lm-home__list b { margin-right: 6px; color: var(--color-primary); }

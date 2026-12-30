@@ -18,7 +18,7 @@ export function AppFooter({ env }: { env: Env | null }): ReactElement
 	return (
 		<footer className="app-footer">
 			<span>
-				Heimdall STT Studio{version ? ` v${version}` : ''} · {t('STT 파인튜닝을 배우는 도구', 'learn STT fine-tuning')}
+				Heimdall{version ? ` v${version}` : ''} · {t('모델을 직접 만들며 배우는 도구', 'learn by building models')}
 			</span>
 			<ul className="app-footer__credits" aria-label={t('오픈소스 출처', 'Open source credits')}>
 				{CREDITS.map(([name, license, url]) => (

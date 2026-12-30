@@ -34,6 +34,13 @@ interface KeyCardProps
 	onChange: (next: Key) => void;
 }
 
+/** 키를 만드는 곳 링크예요. 직접 정하는 키(빈 주소)면 없어요. */
+function MakeLink({ url }: { url: string }): ReactElement | null
+{
+	if (!url) return null;
+	return <><a href={url} target="_blank" rel="noreferrer">{t('여기서 만들어요', 'Create one here')}</a>.</>;
+}
+
 export function KeyCard({ item, onChange }: KeyCardProps): ReactElement
 {
 	const [value, setValue] = useState('');
@@ -66,7 +73,7 @@ export function KeyCard({ item, onChange }: KeyCardProps): ReactElement
 		<Card title={item.label} aside={badge}>
 			<p className="muted">
 				{t('쓰는 곳', 'Used by')}: {item.used}.{' '}
-				<a href={item.url} target="_blank" rel="noreferrer">{t('여기서 만들어요', 'Create one here')}</a>.
+				<MakeLink url={item.url} />
 			</p>
 			{item.source === 'env' && (
 				<Alert tone="info">

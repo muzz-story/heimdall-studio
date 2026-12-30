@@ -174,7 +174,10 @@ export function LoginPage({ auth }: { auth: AuthState | null }): ReactElement
 	return (
 		<main className="login-page">
 			<div className="login-page__box">
-				<p className="login-page__brand">STT Studio · Heimdall</p>
+				<p className="login-page__brand">Heimdall</p>
+				<p className="muted">
+					{t('한 계정으로 STT Studio 와 LM Studio 를 같이 써요.', 'One account for both STT Studio and LM Studio.')}
+				</p>
 				<Card title={TITLES[mode]}>{BODIES[mode]}</Card>
 			</div>
 		</main>

@@ -1,0 +1,12 @@
+name: GRPO
+group: post
+paper: Shao et al. · DeepSeekMath · 2024
+url: https://arxiv.org/abs/2402.03300
+fits: small
+title: {ko: 검증기 보상으로 강화학습, en: Reinforcement learning from verifier rewards}
+idea:
+  ko: 같은 질문에 답을 여러 개 써 보고, 검증기 점수가 그룹 평균보다 높은 답 쪽으로 학습해요. 가치 모델이 없어 메모리를 아껴요.
+  en: Writes several answers to one question and learns toward those scoring above the group average. No value model, so it saves memory.
+metric: {ko: 검증기 정답률 · 답 길이, en: Verifier accuracy · answer length}
+cautions:
+  - {ko: M8 에서 열어요 (카드만)., en: Opens in M8 (card only).}

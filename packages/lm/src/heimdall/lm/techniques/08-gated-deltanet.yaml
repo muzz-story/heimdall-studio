@@ -1,0 +1,13 @@
+name: Gated DeltaNet
+group: arch
+paper: Yang et al. · 2024
+url: https://arxiv.org/abs/2412.06464
+switch: model.deltanet
+title: {ko: 지우기 · 쓰기를 나눈 선형 어텐션, en: Linear attention that separates erase and write}
+idea:
+  ko: 소프트맥스 어텐션 대신 고정 크기 기억 행렬을 고쳐 가요. 게이트로 오래된 기억을 지우고 델타 규칙으로 새 값을 써서, 글이 길어져도 계산이 선형이에요.
+  en: Replaces softmax attention with a fixed-size memory matrix. A gate erases old memory and the delta rule writes new values, so compute stays linear in length.
+metric: {ko: 긴 글에서 속도 · 메모리 · 검증 손실, en: 'Speed, memory and validation loss on long text'}
+cautions:
+  - {ko: 켜면 4층마다 3층이 DeltaNet 이고 4번째 층은 보통 어텐션이에요 (Qwen3-Next 처럼 섞어요)., en: 'When on, 3 of every 4 layers are DeltaNet and every 4th is ordinary attention (a hybrid, like Qwen3-Next).'}
+  - {ko: 64 토큰 묶음마다 행렬곱 · 묶음끼리는 PyTorch 반복이라 전용 커널(Triton)보다 느려요. 같은 시간이 아니라 같은 step 으로 비교해요., en: 'It runs 64-token chunks as matmuls and loops over chunks in PyTorch, so it is slower than custom (Triton) kernels; compare at the same step, not the same time.'}

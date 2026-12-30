@@ -9,4 +9,5 @@ export { EnvPage } from './ui/EnvPage';
 export { GpuChip } from './ui/GpuChip';
 export { LoginPage } from './ui/LoginPage';
 export { AuditPage } from './ui/AuditPage';
+export { QueuePage } from './ui/QueuePage';
 export { SettingsPage } from './ui/SettingsPage';

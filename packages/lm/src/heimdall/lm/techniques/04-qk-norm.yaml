@@ -1,0 +1,12 @@
+name: QK-Norm
+group: arch
+paper: Henry et al. · 2020 · modded-nanogpt
+url: https://arxiv.org/abs/2010.04245
+preset: modern
+switch: model.qk_norm
+title: {ko: 어텐션 전에 Q · K 정규화, en: Normalize Q · K before attention}
+idea:
+  ko: 쿼리 · 키를 헤드마다 RMSNorm 으로 정규화해요. 어텐션 점수가 갑자기 커지는 일이 줄어 높은 학습률에서도 안정적이에요.
+  en: Normalizes queries and keys per head with RMSNorm. Attention scores no longer blow up, so training stays stable at higher learning rates.
+metric: {ko: 높은 학습률에서 grad norm 튐 · 손실, en: Grad-norm spikes and loss at a high learning rate}
+cautions: []

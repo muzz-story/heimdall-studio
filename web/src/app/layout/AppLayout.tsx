@@ -5,7 +5,7 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { type Env, GpuChip } from '@/domains/environment';
 import { type Lang, lang, setLang, t } from '@/shared/i18n';
 
-import type { Route } from '../routes';
+import { type Route, type Studio, studioHash } from '../routes';
 import { AppFooter } from './AppFooter';
 import { StepMenu } from './StepMenu';
 import { MAX_WIDTH, MIN_WIDTH, usePanelWidth } from './usePanelWidth';
@@ -17,7 +17,7 @@ const LANGS: [Lang, string, string][] = [['ko', 'KO', '한국어'], ['en', 'EN',
 function LangToggle(): ReactElement
 {
 	return (
-		<div className="top-bar__lang" role="group" aria-label={t('화면 언어', 'Display language')}>
+		<div className="top-bar__segment" role="group" aria-label={t('화면 언어', 'Display language')}>
 			{LANGS.map(([code, short, name]) => (
 				<button
 					key={code}
@@ -36,10 +36,43 @@ function LangToggle(): ReactElement
 	);
 }
 
+/** 스튜디오 전환 칸이에요 (주소 · 이름). */
+const STUDIOS: [Studio, string][] = [['stt', 'STT Studio'], ['lm', 'LM Studio']];
+
+/** 상단바 브랜드 옆 줄이에요: 스튜디오 선택 화면이면 안내, 아니면 지금 스튜디오가 다루는 것. */
+const SUBTITLES: Record<Studio | 'home', string> = {
+	home: t('스튜디오를 고르세요', 'Pick a studio'),
+	stt: t('Heimdall · 음성 인식', 'Heimdall · Speech to text'),
+	lm: t('Heimdall · 언어 모델', 'Heimdall · Language models'),
+};
+
+/** 상단바의 스튜디오 전환이에요. 각 스튜디오에서 마지막으로 본 화면으로 가요. */
+function StudioSwitch({ studio }: { studio: Studio | null }): ReactElement
+{
+	return (
+		<nav className="top-bar__segment" aria-label={t('스튜디오 전환', 'Switch studio')}>
+			{STUDIOS.map(([code, name]) => (
+				<a
+					key={code}
+					className="top-bar__toggle"
+					href={studioHash(code)}
+					aria-current={studio === code ? 'page' : undefined}
+				>
+					{name}
+				</a>
+			))}
+		</nav>
+	);
+}
+
 interface AppLayoutProps
 {
 	env: Env | null;
 	route: Route;
+	/** 주소의 두 번째 칸 (#/lm/train 의 train). 단계 메뉴가 지금 단계를 찾아요. */
+	arg?: string;
+	/** 지금 스튜디오. 스튜디오 선택 화면이면 null 이고, 단계 메뉴를 숨겨요. */
+	studio: Studio | null;
 	/** 오른쪽 도우미 패널. null 이면 접어요. */
 	assistant: ReactNode | null;
 	onToggleAssistant: () => void;
@@ -58,15 +91,22 @@ interface AppLayoutProps
 /** 상단바 · 단계 메뉴 · 작업 영역(맨 아래 출처 줄) · 도우미 패널 틀이에요 (디자인 가이드 4장). */
 export function AppLayout(props: AppLayoutProps): ReactElement
 {
-	const { env, route, assistant, onToggleAssistant, help, onToggleHelp } = props;
+	const { env, route, arg, studio, assistant, onToggleAssistant, help, onToggleHelp } = props;
 	const { user, onLogout, loginOff, children } = props;
 	const panel = usePanelWidth();
 	const panelStyle = { '--assistant-width': `${String(panel.width)}px` } as CSSProperties;
 	return (
 		<>
 			<header className="top-bar">
-				<span className="top-bar__brand">STT Studio</span>
-				<span className="top-bar__project">{t('Heimdall · 한국어 STT', 'Heimdall · Speech to text')}</span>
+				<a className="top-bar__brand" href="#/" title={t('스튜디오 선택', 'Pick a studio')}>
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+						<circle cx="12" cy="12" r="9" />
+						<circle cx="12" cy="12" r="3.5" />
+					</svg>
+					Heimdall
+				</a>
+				<StudioSwitch studio={studio} />
+				<span className="top-bar__project">{SUBTITLES[studio ?? 'home']}</span>
 				<span className="top-bar__space" />
 				<GpuChip env={env} />
 				<button
@@ -101,7 +141,7 @@ export function AppLayout(props: AppLayoutProps): ReactElement
 				)}
 			</header>
 			<div className="app-layout">
-				<StepMenu route={route} />
+				{studio && <StepMenu studio={studio} route={route} arg={arg} />}
 				<main className="app-layout__work">
 					{children}
 					<AppFooter env={env} />

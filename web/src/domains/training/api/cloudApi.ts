@@ -1,4 +1,4 @@
-import { api } from '@/shared/api/http';
+import { api, upload } from '@/shared/api/http';
 
 import type { PackPreview } from '../model/cloud';
 import type { Job } from '../model/types';
@@ -16,12 +16,15 @@ export function makePack(experimentId: number, audio: boolean): Promise<{ job: n
 	return api<{ job: number }>(`/experiments/${experimentId}/cloud-pack`, { method: 'POST', body });
 }
 
-/** 클라우드에서 받은 result.tgz 를 올리고 가져오기 작업을 줄 세워요. */
-export function uploadResult(file: File): Promise<{ job: number }>
+/** 클라우드에서 받은 result.tgz 를 올리고(보낸 만큼을 알려줘요) 가져오기 작업을 줄 세워요. */
+export function uploadResult(
+	file: File,
+	onProgress: (sent: number, total: number) => void,
+): Promise<{ job: number }>
 {
 	const body = new FormData();
 	body.append('file', file);
-	return api<{ job: number }>('/cloud-results', { method: 'POST', body });
+	return upload('/cloud-results', body, onProgress);
 }
 
 /** 패키지 · 결과 가져오기 작업이에요 (최근 것부터). */

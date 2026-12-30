@@ -7,6 +7,8 @@ license = { text = "MIT" }
 dependencies = [
 	"heimdall-core",
 	"heimdall-data",
+	# LM Studio: 실험 설정을 학습 코어의 설정 모양으로 검사하고, 학습은 CLI 프로세스로 돌려요
+	"heimdall-lm",
 	# 10단계 테스트에서 서빙을 명령으로 띄워요 (화자 분리 포함)
 	"heimdall-serve[diarize]",
 	"fastapi>=0.115",

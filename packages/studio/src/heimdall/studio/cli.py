@@ -1,10 +1,12 @@
-"""heimdall-studio 명령: api · cert · user · worker · pack · unpack · publish.
+"""heimdall-studio 명령: api · cert · user · worker · pack · unpack · publish · serve-gpu 등.
 
 - api: 스튜디오 API 서버. 기본으로 127.0.0.1 에만 열어요. --tls 면 https 예요.
 - cert: https 용 자체 서명 인증서 만들기.
 - worker: 작업 워커. GPU 워커 하나, CPU 워커는 여러 개 띄워도 돼요.
 - pack · unpack: 클라우드 학습 패키지 묶기 · result.tgz 풀기. 워커가 작업으로 불러요. 결과는
   표준 출력 마지막 줄에 JSON 하나로 내고, 실패하면 {"error": ...} 를 내고 1 로 끝나요.
+- serve-gpu: 병합 모델 · 어댑터를 vLLM 으로 띄워요. 워커가 GPU 작업(lm_serve_gpu)으로 불러요.
+- hf-upload: 내보낸 LM 을 Hugging Face 모델 저장소에 올려요. 워커가 CPU 작업(lm_upload)으로 불러요.
 
 기록은 DB(HEIMDALL_DB), 파일은 데이터 폴더(HEIMDALL_DATA_ROOT)에 있어요.
 """
@@ -153,6 +155,13 @@ def _pack(args: argparse.Namespace) -> dict:
 	return build_pack(args.experiment, args.out, args.audio)
 
 
+def _pack_lm(args: argparse.Namespace) -> dict:
+	"""LM 실험을 클라우드 패키지로 묶어요."""
+	from heimdall.studio.lm_cloud import build_lm_pack
+
+	return build_lm_pack(args.experiment, args.seed, args.out)
+
+
 def _unpack(args: argparse.Namespace) -> dict:
 	"""클라우드 결과를 실험 폴더로 풀어요."""
 	from heimdall.studio.cloud import unpack_result
@@ -165,6 +174,20 @@ def _publish(args: argparse.Namespace) -> dict:
 	from heimdall.studio.publish import build_release
 
 	return build_release(args.model, args.out)
+
+
+def _serve_gpu(args: argparse.Namespace) -> dict:
+	"""이 프로세스를 vLLM 으로 바꿔요 (돌아오지 않아요)."""
+	from heimdall.studio.lm_serve import serve_gpu
+
+	serve_gpu(args.name, args.gpu_memory, args.also)
+
+
+def _hf_upload(args: argparse.Namespace) -> dict:
+	"""내보낸 것을 Hugging Face 에 올려요."""
+	from heimdall.studio.lm_serve import upload_export
+
+	return upload_export(args.name, args.repo, args.private)
 
 
 def _ask_password() -> str:
@@ -249,6 +272,12 @@ def _parser() -> argparse.ArgumentParser:
 	pack.add_argument('--audio', action='store_true', help='음성까지 넣기')
 	pack.set_defaults(handler=_json(_pack))
 
+	pack_lm = commands.add_parser('pack-lm', help='LM 실험을 클라우드 학습 패키지 zip 으로 묶기')
+	pack_lm.add_argument('experiment', type=int)
+	pack_lm.add_argument('out', type=Path)
+	pack_lm.add_argument('--seed', type=int, default=1)
+	pack_lm.set_defaults(handler=_json(_pack_lm))
+
 	unpack = commands.add_parser('unpack', help='클라우드 result.tgz 를 실험 폴더로 풀기')
 	unpack.add_argument('result', type=Path)
 	unpack.set_defaults(handler=_json(_unpack))
@@ -259,6 +288,17 @@ def _parser() -> argparse.ArgumentParser:
 	publish.add_argument('model', type=int, help='모델 버전 id')
 	publish.add_argument('out', type=Path)
 	publish.set_defaults(handler=_json(_publish))
+
+	serve = commands.add_parser('serve-gpu', help='병합 모델로 내보낸 LM 을 vLLM 으로 띄우기')
+	serve.add_argument('name', help='lm/exports 아래 이름 (병합 모델 · 어댑터)')
+	serve.add_argument('--gpu-memory', type=float, default=0.6, help='vLLM GPU 메모리 비율')
+	serve.add_argument('--also', nargs='*', default=[], help='같이 띄울 어댑터 (같은 베이스)')
+	upload = commands.add_parser('hf-upload', help='내보낸 LM 을 Hugging Face 에 올리기')
+	upload.add_argument('name', help='lm/exports 아래 이름')
+	upload.add_argument('repo', help='조직/이름')
+	upload.add_argument('--private', action='store_true', help='비공개 저장소로')
+	upload.set_defaults(handler=_json(_hf_upload))
+	serve.set_defaults(handler=_json(_serve_gpu))
 	return parser
 
 

@@ -1,0 +1,12 @@
+name: RMSNorm
+group: arch
+paper: Zhang & Sennrich · 2019
+url: https://arxiv.org/abs/1910.07467
+preset: modern
+switch: model.rms_norm
+title: {ko: 평균을 빼지 않는 정규화, en: Normalization without the mean}
+idea:
+  ko: LayerNorm 에서 평균 빼기 · 편향을 없애고 크기(제곱평균)로만 나눠요. 계산이 줄고 결과는 거의 같아요.
+  en: Drops LayerNorm's mean subtraction and bias and divides by the root mean square only. Less compute, almost the same result.
+metric: {ko: 검증 손실 · 초당 토큰, en: Validation loss · tokens per second}
+cautions: []

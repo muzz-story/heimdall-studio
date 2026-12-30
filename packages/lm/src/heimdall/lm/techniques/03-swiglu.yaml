@@ -1,0 +1,12 @@
+name: SwiGLU
+group: arch
+paper: Shazeer · 2020
+url: https://arxiv.org/abs/2002.05202
+preset: modern
+switch: model.swiglu
+title: {ko: 게이트가 있는 활성화, en: Gated activation}
+idea:
+  ko: 피드포워드에 행렬을 하나 더 둬서, 한쪽(SiLU)이 다른 쪽 값을 얼마나 통과시킬지 정해요. 폭을 2/3 로 줄여 파라미터 수를 GELU 와 맞춰요.
+  en: Adds a third matrix to the feed-forward so one branch (SiLU) gates how much of the other passes. The width shrinks to 2/3 to keep the parameter count equal to GELU.
+metric: {ko: 같은 파라미터에서 검증 손실, en: Validation loss at equal parameters}
+cautions: []

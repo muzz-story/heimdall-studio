@@ -149,15 +149,24 @@ def _long_audio(
 	Returns:
 		긴 파일 체크셋에 넣을 녹음.
 	"""
+	by_audio = _by_audio(everything)
 	picked = []
 	for audio in load_index():
-		clips = [r for r in everything if r.audio == audio.id]
+		clips = by_audio.get(audio.id, [])
 		long_own = sources[audio.source].kind == 'own' and audio.seconds >= minutes * 60
 		# 한 클립이라도 확정 전이면 이어 붙인 정답에 구멍이 생겨서 빼요
 		if not long_own or not clips or any(r.status not in DONE for r in clips):
 			continue
 		picked.append(audio)
 	return picked
+
+
+def _by_audio(records: list[ClipRecord]) -> dict[str, list[ClipRecord]]:
+	"""클립을 녹음마다 묶어요 (원래 순서대로). 녹음마다 전체를 훑으면 녹음 수 × 클립 수예요."""
+	grouped: dict[str, list[ClipRecord]] = {}
+	for record in records:
+		grouped.setdefault(record.audio, []).append(record)
+	return grouped
 
 
 def _write_longform(folder: Path, audio: AudioFile, clips: list[ClipRecord]) -> ClipRecord:
@@ -313,9 +322,9 @@ def build_evalset(
 	# 폴더를 만들기 전에 나눠 봐서, 화자가 모자라 실패해도 빈 버전 폴더가 남지 않아요
 	splits, long_audio, records = _plan(test_ratio, dev_ratio, seed, general, longform_minutes)
 	folder = _new_version('evalsets', name)
+	by_audio = _by_audio(records)
 	splits['longform'] = [
-		_write_longform(folder, audio, [r for r in records if r.audio == audio.id])
-		for audio in long_audio
+		_write_longform(folder, audio, by_audio.get(audio.id, [])) for audio in long_audio
 	]
 	for split, rows in splits.items():
 		if rows or split in ('dev', 'test'):
