@@ -130,7 +130,7 @@ function useSidePanels(route: Route, arg: string | undefined): SidePanels
 	const [assistant, toggleAssistant] = usePanelOpen('heimdall.assistant', true);
 	const [help, toggleHelp] = usePanelOpen('heimdall.help', false);
 	return {
-		assistant: assistant ? <AssistantPanel screen={[route, arg].filter(Boolean).join('/')} /> : null,
+		assistant: assistant ? <AssistantPanel screen={[route, arg].filter(Boolean).join('/')} studio={studioOf(route) ?? 'stt'} /> : null,
 		toggleAssistant,
 		help: help ? <HelpPanel manual={manualFor(route, arg)} onClose={toggleHelp} /> : null,
 		toggleHelp,

@@ -132,14 +132,22 @@ function Status({ assistant }: { assistant: Assistant }): ReactElement | null
 	return <p className="muted mono">{provider?.label} · {state.model}</p>;
 }
 
+interface AssistantPanelProps
+{
+	screen: string;
+	/** 지금 스튜디오예요. 패널 제목에 써요. */
+	studio: 'stt' | 'lm';
+}
+
 /** 오른쪽 도우미 패널이에요: 대화 + 실행 계획 카드 + 입력칸. 음성 · 전사 글자는 보내지 않아요. */
-export function AssistantPanel({ screen }: { screen: string }): ReactElement
+export function AssistantPanel({ screen, studio }: AssistantPanelProps): ReactElement
 {
 	const assistant = useAssistant(screen);
+	const title = studio === 'lm' ? t('LM 도우미', 'LM assistant') : t('STT 도우미', 'STT assistant');
 	return (
-		<section className="assistant" aria-label={t('STT 도우미', 'STT assistant')}>
+		<section className="assistant" aria-label={title}>
 			<header className="assistant__header">
-				<h2>{t('STT 도우미', 'STT assistant')}</h2>
+				<h2>{title}</h2>
 				<p className="muted">{t('계획을 보여주고, 승인하면 진행해요', 'Shows a plan and goes ahead once you approve')}</p>
 				<Status assistant={assistant} />
 			</header>

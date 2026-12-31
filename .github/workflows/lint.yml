@@ -21,8 +21,9 @@ jobs:
     env:
       HEIMDALL_TEST_DB: postgresql://postgres:postgres@localhost:5432/heimdall_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      # setup-uv 는 v8 부터 큰 버전 태그(v10)를 안 만들어서 정확한 버전으로 적어요
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --group dev
       - run: uv run ruff check .
       - run: uv run ruff format --check .
@@ -36,11 +37,11 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
           version: 10
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm

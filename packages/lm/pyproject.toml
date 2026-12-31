@@ -1,6 +1,6 @@
 [project]
 name = "heimdall-lm"
-version = "0.2.1"
+version = "0.2.2"
 description = "Heimdall 언어 모델 학습 코어: BPE 토크나이저 · 작은 GPT 사전학습 · SFT · 평가 · GGUF 내보내기 CLI"
 requires-python = ">=3.11"
 license = { text = "MIT" }
